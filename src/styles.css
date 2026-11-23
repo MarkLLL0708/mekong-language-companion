@@ -879,3 +879,4 @@ input,textarea,select{font-size:16px;max-width:100%}
 .level-row.is-open{color:var(--foreground)}
 .level-row div{display:grid}
 .level-row small{font-size:.74rem;color:var(--muted-foreground)}
+.settings-list a.settings-link{justify-content:flex-start;gap:10px;font-weight:600}

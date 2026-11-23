@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, Trash2 } from "lucide-react";
+import { Coins, LogOut, Trash2 } from "lucide-react";
 import { useRegionTheme } from "./RegionTheme";
 import { LangToggle, useLang } from "./Language";
 import { RegionPicker } from "./RegionPicker";
@@ -111,6 +111,7 @@ export function ProfileTab() {
           <button type="button" key={value} className={replyLanguage === value ? "chip chip-active" : "chip"} onClick={() => pickLanguage(value)}>{label}</button>)}</div>
       </div>
       <div><span>{t("Trạng thái", "Status")}</span><b className="text-primary">{plan}</b></div>
+      <Link to="/app/credits" className="settings-link"><Coins />{t("Nâng cấp / Nạp xu", "Upgrade / Top up")}</Link>
       <button type="button" onClick={clearHistory}><Trash2 />{cleared ? t("Đã xóa", "Cleared") : t("Xóa lịch sử trò chuyện", "Clear conversation history")}</button>
       {TEST_GUEST_MODE && guest.anonymous
         ? <button type="button" onClick={resetSession}><LogOut />{t("Đặt lại phiên thử nghiệm", "Reset test session")}</button>
