@@ -1,12 +1,72 @@
 [
- {"capability":"code","source":"src/, public/","outcome":"migrate","status":"done","next_action":"verify pages once backend is connected"},
- {"capability":"schema","source":"drizzle/migrations 0000-0033 (staged outside project)","outcome":"migrate","status":"pending","next_action":"enable Lovable Cloud, apply schema"},
- {"capability":"records","source":"old database","outcome":"migrate","status":"pending","next_action":"request CSV/JSON exports"},
- {"capability":"auth","source":"Supabase auth + Zalo OAuth","outcome":"migrate","status":"pending","next_action":"Cloud auth, first-login verification"},
- {"capability":"storage","source":"persona media buckets","outcome":"migrate","status":"pending","next_action":"recreate buckets, re-upload files"},
- {"capability":"ai","source":"Lovable AI gateway / Gemini","outcome":"preserve","status":"pending","next_action":"verify after Cloud"},
- {"capability":"payments","source":"SePay bank transfer webhook","outcome":"preserve","status":"pending","next_action":"secret + webhook URL cutover"},
- {"capability":"push","source":"web push (VAPID)","outcome":"preserve","status":"pending","next_action":"secrets"},
- {"capability":"schedules","source":"api/public jobs (decay, journal, plan-expiry, reminders)","outcome":"preserve","status":"pending","next_action":"recreate cron"},
- {"capability":"secrets","source":".env (not copied)","outcome":"migrate","status":"pending","next_action":"secure secret form"}
+ {
+  "capability": "code",
+  "source": "src/, public/",
+  "outcome": "migrate",
+  "status": "done",
+  "next_action": "verify pages once backend is connected"
+ },
+ {
+  "capability": "schema",
+  "source": "drizzle/migrations 0000-0033 (staged outside project)",
+  "outcome": "migrate",
+  "status": "done",
+  "next_action": "verify flows signed in"
+ },
+ {
+  "capability": "records",
+  "source": "old database",
+  "outcome": "migrate",
+  "status": "pending",
+  "next_action": "request CSV/JSON exports"
+ },
+ {
+  "capability": "auth",
+  "source": "Supabase auth + Zalo OAuth",
+  "outcome": "migrate",
+  "status": "in_progress",
+  "next_action": "email, Google and guest sign-in enabled; verify first login"
+ },
+ {
+  "capability": "storage",
+  "source": "persona media buckets",
+  "outcome": "migrate",
+  "status": "in_progress",
+  "next_action": "bucket created; re-upload persona media files"
+ },
+ {
+  "capability": "ai",
+  "source": "Lovable AI gateway / Gemini",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "verify after Cloud"
+ },
+ {
+  "capability": "payments",
+  "source": "SePay bank transfer webhook",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "secret + webhook URL cutover"
+ },
+ {
+  "capability": "push",
+  "source": "web push (VAPID)",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "secrets"
+ },
+ {
+  "capability": "schedules",
+  "source": "api/public jobs (decay, journal, plan-expiry, reminders)",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "recreate cron"
+ },
+ {
+  "capability": "secrets",
+  "source": ".env (not copied)",
+  "outcome": "migrate",
+  "status": "pending",
+  "next_action": "secure secret form"
+ }
 ]

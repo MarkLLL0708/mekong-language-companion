@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795420218472,
+      "tag": "0000_tangpt_core_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795420268021,
+      "tag": "0001_tangpt_romance_journal_eval",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795420350386,
+      "tag": "0002_tangpt_payments_gifts_reminders",
+      "breakpoints": true
+    }
+  ]
+}
