@@ -12,6 +12,17 @@ export const LISTEN_MODES: { id: ListenMode; emoji: string; vi: string; en: stri
     prompt: "CHẾ ĐỘ NGƯỜI DÙNG CHỌN: TRÊU CHO VUI. Chuyển sang đùa ghẹo, lém lỉnh, nhanh, kéo họ cười; vẫn tinh ý, không chế giễu nỗi buồn của họ." },
 ];
 
+/** Opening lines the companion sends the moment a mode is turned on. {s}=self, {o}=other. */
+export const LISTEN_OPENERS: Record<ListenMode, string[]> = {
+  listen: ["{s} ở đây nè 🤍", "Có chuyện gì thì cứ kể {s} nghe, {s} không khuyên gì đâu, chỉ ngồi nghe {o} thôi."],
+  ask: ["{o} ổn không đó?", "Nếu chỉ chọn một điều đang làm {o} nặng lòng nhất lúc này, thì đó là gì?"],
+  cheer: ["Ơ, ai làm {o} buồn vậy? 😤", "Kể {s} nghe coi chuyện gì, {s} chọc cho cười liền!"],
+};
+
+export function listenOpeners(mode: ListenMode, self: string, other: string): string[] {
+  return LISTEN_OPENERS[mode].map((l) => l.replaceAll("{s}", self).replaceAll("{o}", other));
+}
+
 export function listenModePrompt(mode: unknown): string {
   return LISTEN_MODES.find((m) => m.id === mode)?.prompt ?? "";
 }

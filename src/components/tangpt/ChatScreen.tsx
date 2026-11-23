@@ -1,5 +1,5 @@
 import { DIALECTS, ICEBREAKERS } from "@/lib/persona-intros";
-import { LISTEN_MODES, type ListenMode } from "@/lib/shendeng";
+import { LISTEN_MODES, listenOpeners, type ListenMode } from "@/lib/shendeng";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AudioLines, BookHeart, Brain, CalendarCheck, Check, ChevronDown, ChevronLeft, Eye, Gift as GiftIcon, Hash, ImagePlus, LoaderCircle, MapPin, MoreHorizontal, Phone, Plus, RefreshCw, Sparkles, SendHorizontal, Theater, Trash2, Video, X } from "lucide-react";
@@ -494,7 +494,7 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
         </button>
       </div>
       <div className="chat-suggest listen-modes" role="radiogroup" aria-label={t("Cách trò chuyện", "How to respond")}>
-        {LISTEN_MODES.map((m) => <button type="button" role="radio" aria-checked={listenMode === m.id} key={m.id} className={`chat-pill chat-pill-scene${listenMode === m.id ? " on" : ""}`} onClick={() => setListenMode((cur) => cur === m.id ? null : m.id)}><span aria-hidden>{m.emoji}</span>{t(m.vi, m.en)}</button>)}
+        {LISTEN_MODES.map((m) => <button type="button" role="radio" aria-checked={listenMode === m.id} key={m.id} className={`chat-pill chat-pill-scene${listenMode === m.id ? " on" : ""}`} onClick={() => { const on = listenMode !== m.id; setListenMode(on ? m.id : null); if (on && !typing) { void showBubbles(listenOpeners(m.id, companion?.address_self || "mình", companion?.address_other || "bạn").map((text) => ({ text }))).then(() => endRef.current?.scrollIntoView({ behavior: "smooth" })); } }}><span aria-hidden>{m.emoji}</span>{t(m.vi, m.en)}</button>)}
       </div>
       {listenMode && (() => { const m = LISTEN_MODES.find((x) => x.id === listenMode); return m ? <p className="listen-hint" role="status">{m.emoji} {t(`${name} sẽ: ${m.vi.toLowerCase()} — chạm lại để tắt`, `${name} will: ${m.en.toLowerCase()} — tap again to turn off`)}</p> : null; })()}
       {(topicOpen || sceneOpen) && <div className="menu-dismiss" aria-hidden onClick={() => { setTopicOpen(false); setSceneOpen(false); }} />}
