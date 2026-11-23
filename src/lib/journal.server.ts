@@ -1,3 +1,4 @@
+import { HEART_CAPSULE_RULE } from "./shendeng";
 // Server-only: weekly companion journal generation.
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -21,6 +22,7 @@ Dựa trên các tin nhắn và trí nhớ dưới đây, viết một đoạn n
 KHÔNG liệt kê như báo cáo, KHÔNG viết "hôm đó bạn đã nói...". Viết như một đoạn nhật ký cá nhân thật sự — có cảm xúc, có giọng văn, có thể hơi lộn xộn như suy nghĩ thật.
 Nếu tuần này có khoảnh khắc nhạy cảm (người dùng buồn, stress, chia sẻ chuyện khó khăn), được phép nhắc đến với sự quan tâm chân thành, nhưng không được suy đoán hay gán nhãn tình trạng tâm lý của họ — chỉ viết về cảm xúc của CHÍNH BẠN khi chứng kiến điều đó.
 Chọn một mood_tag phù hợp: ấm áp, vui, tò mò, hơi lo, bình yên, phấn khích, suy tư.
+${HEART_CAPSULE_RULE}
 Chỉ trả JSON: {"content": "...", "mood_tag": "..."}`;
 }
 

@@ -1,4 +1,5 @@
 import { scenarioById } from "./chat-extras";
+import { firstSecondHint, listenModePrompt } from "./shendeng";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { routineFor } from "./persona-routine";
@@ -7,7 +8,7 @@ import { ADMIN_USER_IDS } from "./tangpt-admin";
 import { COMPANION_JSON_REPAIR, withCompanionJsonRetry } from "./companion-json";
 import { buildSystemPrompt, intimateModePrompt, IMAGE_CAPTION_PROMPT, IMAGE_TURN_INSTRUCTION, type Continuity, type CompanionPersona, type EngineState, type TextingHabits } from "./companion.prompt";
 
-export type CompanionInput = { companion_id: string; message?: string; mode?: "chat" | "welcome_back"; image_data?: string; model_override?: string; scenario?: string; reminder_note?: string };
+export type CompanionInput = { companion_id: string; message?: string; mode?: "chat" | "welcome_back"; image_data?: string; model_override?: string; scenario?: string; reminder_note?: string; listen_mode?: string };
 
 const DEFAULT_MODEL = COMPANION_MODEL;
 export type CompanionBubble = { text: string; delay_ms: number; image_url?: string; caption_hint?: string };
@@ -256,6 +257,7 @@ function vnNow() {
     date: `ngày ${get("day")}/${get("month")}/${get("year")}`,
     partOfDay: `${partOfDay} (${hour} giờ)`,
     hour,
+    weekdayIndex,
   };
 }
 
@@ -464,6 +466,8 @@ export const companionReply = createServerFn({ method: "POST" })
       continuity,
       engine,
     ) + intimateModePrompt((companion as { intimate_mode?: boolean }).intimate_mode)
+      + (listenModePrompt(data.listen_mode) ? `\n\n${listenModePrompt(data.listen_mode)}` : "")
+      + (welcomeBack && firstSecondHint(clock.weekdayIndex, clock.hour) ? `\n\nMỞ LỜI ĐÚNG KHOẢNH KHẮC: ${firstSecondHint(clock.weekdayIndex, clock.hour)}` : "")
       + (scenarioPrompt ? `\n\nNHẬP VAI (người dùng chọn): ${scenarioPrompt}` : "")
       + (reminderNote ? `\n\nLỜI NHẮC ĐẾN HẠN: người ấy từng nhờ bạn nhắc "${reminderNote}". Chủ động hỏi han, nhắc nhẹ nhàng và quan tâm đúng giọng của bạn, 1-2 tin ngắn, không trách móc.` : "")
       + "\n\nNHẮC VIỆC: Nếu người ấy nhờ nhắc việc gì, ứng dụng đã tự lưu vào mục Lời nhắc (biểu tượng lịch). Chỉ cần xác nhận vui vẻ là bạn sẽ nhắc.";

@@ -1,4 +1,5 @@
 import { DIALECTS, ICEBREAKERS } from "@/lib/persona-intros";
+import { LISTEN_MODES, type ListenMode } from "@/lib/shendeng";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AudioLines, BookHeart, Brain, CalendarCheck, Check, ChevronDown, ChevronLeft, Eye, Gift as GiftIcon, Hash, ImagePlus, LoaderCircle, MapPin, MoreHorizontal, Phone, Plus, RefreshCw, Sparkles, SendHorizontal, Theater, Trash2, Video, X } from "lucide-react";
@@ -94,6 +95,7 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
   const [plusOpen, setPlusOpen] = useState(false);
   const [sceneOpen, setSceneOpen] = useState(false);
   const [scenario, setScenario] = useState("free");
+  const [listenMode, setListenMode] = useState<ListenMode | null>(null);
   const [suggestAt, setSuggestAt] = useState(0);
   const [tasksHint, setTasksHint] = useState(false);
   const [topicOpen, setTopicOpen] = useState(false);
@@ -297,7 +299,7 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
 
     let bubbles: { text: string; delay_ms?: number; image_url?: string; caption_hint?: string }[] = [];
     try {
-      const result = await companionReply({ data: { companion_id: companionId, message: text, ...(image ? { image_data: image } : {}), ...(scenario !== "free" ? { scenario } : {}), ...(readModelOverride() ? { model_override: readModelOverride()! } : {}) } });
+      const result = await companionReply({ data: { companion_id: companionId, message: text, ...(image ? { image_data: image } : {}), ...(scenario !== "free" ? { scenario } : {}), ...(listenMode ? { listen_mode: listenMode } : {}), ...(readModelOverride() ? { model_override: readModelOverride()! } : {}) } });
       bubbles = result.messages ?? [];
       setReadingPhoto(false);
       setAwaiting(false);
@@ -490,6 +492,9 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
         <button type="button" className={`chat-pill chat-pill-scene${topicOpen ? " on" : ""}`} aria-expanded={topicOpen} onClick={() => { setTopicOpen((o) => !o); setSceneOpen(false); }}>
           <Hash size={14} />{t("Chủ đề", "Topics")}<ChevronDown size={14} />
         </button>
+      </div>
+      <div className="chat-suggest listen-modes" role="radiogroup" aria-label={t("Cách trò chuyện", "How to respond")}>
+        {LISTEN_MODES.map((m) => <button type="button" role="radio" aria-checked={listenMode === m.id} key={m.id} className={`chat-pill chat-pill-scene${listenMode === m.id ? " on" : ""}`} onClick={() => setListenMode((cur) => cur === m.id ? null : m.id)}><span aria-hidden>{m.emoji}</span>{t(m.vi, m.en)}</button>)}
       </div>
       {(topicOpen || sceneOpen) && <div className="menu-dismiss" aria-hidden onClick={() => { setTopicOpen(false); setSceneOpen(false); }} />}
       {topicOpen && <div className="scene-menu fade-up" role="menu">

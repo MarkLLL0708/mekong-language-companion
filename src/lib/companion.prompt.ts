@@ -1,3 +1,4 @@
+import { FORMULA_BLOCK, MICRO_ACTION_BLOCK } from "./shendeng";
 export type CompanionPersona = {
   name: string;
   region: string;
@@ -255,6 +256,10 @@ ${continuity?.welcomeBack ? welcomeBackBlock(continuity.gap) : ""}
 ${EMPATHY_BLOCK}
 
 ${SHENDENG_BLOCK}
+
+${FORMULA_BLOCK}
+
+${MICRO_ACTION_BLOCK}
 
 ${REALISM_BLOCK}
 
