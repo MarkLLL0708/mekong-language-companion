@@ -850,3 +850,11 @@ input,textarea,select{font-size:16px;max-width:100%}
 .story-reply form{display:flex;gap:6px;align-items:center;border:1px solid var(--border);border-radius:999px;padding:2px 2px 2px 16px;background:var(--surface)}
 .story-reply input{flex:1;min-width:0;height:44px;border:0;background:transparent;color:var(--foreground);outline:none;font-size:.95rem}
 @media (prefers-reduced-motion:reduce){.story-progress b,.story-ring-art{transition:none}.story-skeleton{animation:none}}
+
+/* UI/UX Pro Max polish: 44px touch targets + AA contrast */
+.lang-toggle button{min-width:44px;min-height:44px;display:inline-grid;place-items:center}
+.app-legal-footer a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+.call-topic,.call-stage-tabs button{min-height:44px}
+.live-cheers button{min-width:44px;min-height:44px}
+.live-sub,.live-card small,.live-empty,.call-stage-note{opacity:1;color:var(--muted-foreground)}
+.lang-toggle button:focus-visible,.call-topic:focus-visible,.live-cheers button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}

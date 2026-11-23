@@ -73,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <main className="app-shell">
       <header className="app-top">
         <div className="nav-side">
-          <Button variant="ghost" size="sm" aria-label={t("Quay lại", "Back")} onClick={() => router.navigate({ to: parentOf(pathname) })}><ArrowLeft />{t("Quay lại", "Back")}</Button>
+          <Button variant="ghost" size="sm" className="min-h-11" aria-label={t("Quay lại", "Back")} onClick={() => router.navigate({ to: parentOf(pathname) })}><ArrowLeft />{t("Quay lại", "Back")}</Button>
           <Link to="/app" className="brand"><span>Tán</span>GPT<i /></Link>
         </div>
         <div className="top-actions">

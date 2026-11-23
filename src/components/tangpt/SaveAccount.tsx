@@ -44,8 +44,8 @@ export function SaveAccountBanner({ onOpen }: { onOpen: () => void }) {
   return <div className="save-banner">
     <ShieldCheck />
     <p>{t("Lưu tài khoản để giữ lại lịch sử trò chuyện và ký ức", "Save your account to keep your chats and memories")}</p>
-    <Button variant="gradient" size="sm" onClick={onOpen}>{t("Lưu", "Save")}</Button>
-    <button type="button" aria-label={t("Ẩn", "Dismiss")} onClick={() => { window.localStorage.setItem(DISMISS_KEY, "1"); setHidden(true); }}><X /></button>
+    <Button variant="gradient" size="sm" className="min-h-11" onClick={onOpen}>{t("Lưu", "Save")}</Button>
+    <button type="button" className="inline-grid min-h-11 min-w-11 place-items-center" aria-label={t("Ẩn", "Dismiss")} onClick={() => { window.localStorage.setItem(DISMISS_KEY, "1"); setHidden(true); }}><X /></button>
   </div>;
 }
 

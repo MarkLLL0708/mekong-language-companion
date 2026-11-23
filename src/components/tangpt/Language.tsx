@@ -27,8 +27,8 @@ export function useLang() {
 export function LangToggle() {
   const { lang, setLang } = useLang();
   return <div className="lang-toggle">
-    <button type="button" className={lang === "vi" ? "active" : ""} onClick={() => setLang("vi")}>VI</button>
+    <button type="button" className={lang === "vi" ? "active" : ""} onClick={() => setLang("vi")} aria-label="Tiếng Việt" aria-pressed={lang === "vi"}>VI</button>
     <span>|</span>
-    <button type="button" className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
+    <button type="button" className={lang === "en" ? "active" : ""} onClick={() => setLang("en")} aria-label="English" aria-pressed={lang === "en"}>EN</button>
   </div>;
 }
