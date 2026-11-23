@@ -10,33 +10,366 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/app'
+import { Route as IntimateRouteImport } from './routes/intimate'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppAiRouteImport } from './routes/app.ai'
+import { Route as AppCreditsRouteImport } from './routes/app.credits'
+import { Route as AppHistoryRouteImport } from './routes/app.history'
+import { Route as AppMeRouteImport } from './routes/app.me'
+import { Route as ApiPublicBankTransferRouteImport } from './routes/api/public/bank-transfer'
+import { Route as ApiPublicCompanionDailyDecayRouteImport } from './routes/api/public/companion-daily-decay'
+import { Route as ApiPublicCompanionWeeklyJournalRouteImport } from './routes/api/public/companion-weekly-journal'
+import { Route as ApiPublicViduWsRouteImport } from './routes/api/public/vidu-ws'
+import { Route as AppAdminEvaluationRouteImport } from './routes/app.admin.evaluation'
+import { Route as AppAdminPaymentsRouteImport } from './routes/app.admin.payments'
+import { Route as AppChatCompanionIdRouteImport } from './routes/app.chat.$companionId'
+import { Route as AppPersonaPersonaIdRouteImport } from './routes/app.persona.$personaId'
+import { Route as AppStartSlugRouteImport } from './routes/app.start.$slug'
+import { Route as ApiPublicJobsPlanExpiryRouteImport } from './routes/api/public/jobs/plan-expiry'
+import { Route as ApiPublicJobsReminderPushRouteImport } from './routes/api/public/jobs/reminder-push'
+import { Route as AppAdminPersonasIndexRouteImport } from './routes/app.admin.personas.index'
+import { Route as AppAdminPersonasPersonaIdRouteImport } from './routes/app.admin.personas.$personaId'
+import { Route as ApiPublicAuthZaloCallbackRouteImport } from './routes/api/public/auth/zalo/callback'
+import { Route as ApiPublicAuthZaloStartRouteImport } from './routes/api/public/auth/zalo/start'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IntimateRoute = IntimateRouteImport.update({
+  id: '/intimate',
+  path: '/intimate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAiRoute = AppAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCreditsRoute = AppCreditsRouteImport.update({
+  id: '/credits',
+  path: '/credits',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHistoryRoute = AppHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMeRoute = AppMeRouteImport.update({
+  id: '/me',
+  path: '/me',
+  getParentRoute: () => AppRoute,
+} as any)
+const ApiPublicBankTransferRoute = ApiPublicBankTransferRouteImport.update({
+  id: '/api/public/bank-transfer',
+  path: '/api/public/bank-transfer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCompanionDailyDecayRoute =
+  ApiPublicCompanionDailyDecayRouteImport.update({
+    id: '/api/public/companion-daily-decay',
+    path: '/api/public/companion-daily-decay',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicCompanionWeeklyJournalRoute =
+  ApiPublicCompanionWeeklyJournalRouteImport.update({
+    id: '/api/public/companion-weekly-journal',
+    path: '/api/public/companion-weekly-journal',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicViduWsRoute = ApiPublicViduWsRouteImport.update({
+  id: '/api/public/vidu-ws',
+  path: '/api/public/vidu-ws',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminEvaluationRoute = AppAdminEvaluationRouteImport.update({
+  id: '/admin/evaluation',
+  path: '/admin/evaluation',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminPaymentsRoute = AppAdminPaymentsRouteImport.update({
+  id: '/admin/payments',
+  path: '/admin/payments',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppChatCompanionIdRoute = AppChatCompanionIdRouteImport.update({
+  id: '/chat/$companionId',
+  path: '/chat/$companionId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPersonaPersonaIdRoute = AppPersonaPersonaIdRouteImport.update({
+  id: '/persona/$personaId',
+  path: '/persona/$personaId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStartSlugRoute = AppStartSlugRouteImport.update({
+  id: '/start/$slug',
+  path: '/start/$slug',
+  getParentRoute: () => AppRoute,
+} as any)
+const ApiPublicJobsPlanExpiryRoute = ApiPublicJobsPlanExpiryRouteImport.update({
+  id: '/api/public/jobs/plan-expiry',
+  path: '/api/public/jobs/plan-expiry',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicJobsReminderPushRoute =
+  ApiPublicJobsReminderPushRouteImport.update({
+    id: '/api/public/jobs/reminder-push',
+    path: '/api/public/jobs/reminder-push',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppAdminPersonasIndexRoute = AppAdminPersonasIndexRouteImport.update({
+  id: '/admin/personas/',
+  path: '/admin/personas/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminPersonasPersonaIdRoute =
+  AppAdminPersonasPersonaIdRouteImport.update({
+    id: '/admin/personas/$personaId',
+    path: '/admin/personas/$personaId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const ApiPublicAuthZaloCallbackRoute =
+  ApiPublicAuthZaloCallbackRouteImport.update({
+    id: '/api/public/auth/zalo/callback',
+    path: '/api/public/auth/zalo/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAuthZaloStartRoute = ApiPublicAuthZaloStartRouteImport.update({
+  id: '/api/public/auth/zalo/start',
+  path: '/api/public/auth/zalo/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/app': typeof AppRouteWithChildren
+  '/intimate': typeof IntimateRoute
+  '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/app/ai': typeof AppAiRoute
+  '/app/credits': typeof AppCreditsRoute
+  '/app/history': typeof AppHistoryRoute
+  '/app/me': typeof AppMeRoute
+  '/app/': typeof AppIndexRoute
+  '/api/public/bank-transfer': typeof ApiPublicBankTransferRoute
+  '/api/public/companion-daily-decay': typeof ApiPublicCompanionDailyDecayRoute
+  '/api/public/companion-weekly-journal': typeof ApiPublicCompanionWeeklyJournalRoute
+  '/api/public/vidu-ws': typeof ApiPublicViduWsRoute
+  '/app/admin/evaluation': typeof AppAdminEvaluationRoute
+  '/app/admin/payments': typeof AppAdminPaymentsRoute
+  '/app/chat/$companionId': typeof AppChatCompanionIdRoute
+  '/app/persona/$personaId': typeof AppPersonaPersonaIdRoute
+  '/app/start/$slug': typeof AppStartSlugRoute
+  '/api/public/jobs/plan-expiry': typeof ApiPublicJobsPlanExpiryRoute
+  '/api/public/jobs/reminder-push': typeof ApiPublicJobsReminderPushRoute
+  '/app/admin/personas/$personaId': typeof AppAdminPersonasPersonaIdRoute
+  '/app/admin/personas/': typeof AppAdminPersonasIndexRoute
+  '/api/public/auth/zalo/callback': typeof ApiPublicAuthZaloCallbackRoute
+  '/api/public/auth/zalo/start': typeof ApiPublicAuthZaloStartRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/intimate': typeof IntimateRoute
+  '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/app/ai': typeof AppAiRoute
+  '/app/credits': typeof AppCreditsRoute
+  '/app/history': typeof AppHistoryRoute
+  '/app/me': typeof AppMeRoute
+  '/app': typeof AppIndexRoute
+  '/api/public/bank-transfer': typeof ApiPublicBankTransferRoute
+  '/api/public/companion-daily-decay': typeof ApiPublicCompanionDailyDecayRoute
+  '/api/public/companion-weekly-journal': typeof ApiPublicCompanionWeeklyJournalRoute
+  '/api/public/vidu-ws': typeof ApiPublicViduWsRoute
+  '/app/admin/evaluation': typeof AppAdminEvaluationRoute
+  '/app/admin/payments': typeof AppAdminPaymentsRoute
+  '/app/chat/$companionId': typeof AppChatCompanionIdRoute
+  '/app/persona/$personaId': typeof AppPersonaPersonaIdRoute
+  '/app/start/$slug': typeof AppStartSlugRoute
+  '/api/public/jobs/plan-expiry': typeof ApiPublicJobsPlanExpiryRoute
+  '/api/public/jobs/reminder-push': typeof ApiPublicJobsReminderPushRoute
+  '/app/admin/personas/$personaId': typeof AppAdminPersonasPersonaIdRoute
+  '/app/admin/personas': typeof AppAdminPersonasIndexRoute
+  '/api/public/auth/zalo/callback': typeof ApiPublicAuthZaloCallbackRoute
+  '/api/public/auth/zalo/start': typeof ApiPublicAuthZaloStartRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/app': typeof AppRouteWithChildren
+  '/intimate': typeof IntimateRoute
+  '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/app/ai': typeof AppAiRoute
+  '/app/credits': typeof AppCreditsRoute
+  '/app/history': typeof AppHistoryRoute
+  '/app/me': typeof AppMeRoute
+  '/app/': typeof AppIndexRoute
+  '/api/public/bank-transfer': typeof ApiPublicBankTransferRoute
+  '/api/public/companion-daily-decay': typeof ApiPublicCompanionDailyDecayRoute
+  '/api/public/companion-weekly-journal': typeof ApiPublicCompanionWeeklyJournalRoute
+  '/api/public/vidu-ws': typeof ApiPublicViduWsRoute
+  '/app/admin/evaluation': typeof AppAdminEvaluationRoute
+  '/app/admin/payments': typeof AppAdminPaymentsRoute
+  '/app/chat/$companionId': typeof AppChatCompanionIdRoute
+  '/app/persona/$personaId': typeof AppPersonaPersonaIdRoute
+  '/app/start/$slug': typeof AppStartSlugRoute
+  '/api/public/jobs/plan-expiry': typeof ApiPublicJobsPlanExpiryRoute
+  '/api/public/jobs/reminder-push': typeof ApiPublicJobsReminderPushRoute
+  '/app/admin/personas/$personaId': typeof AppAdminPersonasPersonaIdRoute
+  '/app/admin/personas/': typeof AppAdminPersonasIndexRoute
+  '/api/public/auth/zalo/callback': typeof ApiPublicAuthZaloCallbackRoute
+  '/api/public/auth/zalo/start': typeof ApiPublicAuthZaloStartRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/app'
+    | '/intimate'
+    | '/login'
+    | '/onboarding'
+    | '/privacy'
+    | '/terms'
+    | '/app/ai'
+    | '/app/credits'
+    | '/app/history'
+    | '/app/me'
+    | '/app/'
+    | '/api/public/bank-transfer'
+    | '/api/public/companion-daily-decay'
+    | '/api/public/companion-weekly-journal'
+    | '/api/public/vidu-ws'
+    | '/app/admin/evaluation'
+    | '/app/admin/payments'
+    | '/app/chat/$companionId'
+    | '/app/persona/$personaId'
+    | '/app/start/$slug'
+    | '/api/public/jobs/plan-expiry'
+    | '/api/public/jobs/reminder-push'
+    | '/app/admin/personas/$personaId'
+    | '/app/admin/personas/'
+    | '/api/public/auth/zalo/callback'
+    | '/api/public/auth/zalo/start'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/intimate'
+    | '/login'
+    | '/onboarding'
+    | '/privacy'
+    | '/terms'
+    | '/app/ai'
+    | '/app/credits'
+    | '/app/history'
+    | '/app/me'
+    | '/app'
+    | '/api/public/bank-transfer'
+    | '/api/public/companion-daily-decay'
+    | '/api/public/companion-weekly-journal'
+    | '/api/public/vidu-ws'
+    | '/app/admin/evaluation'
+    | '/app/admin/payments'
+    | '/app/chat/$companionId'
+    | '/app/persona/$personaId'
+    | '/app/start/$slug'
+    | '/api/public/jobs/plan-expiry'
+    | '/api/public/jobs/reminder-push'
+    | '/app/admin/personas/$personaId'
+    | '/app/admin/personas'
+    | '/api/public/auth/zalo/callback'
+    | '/api/public/auth/zalo/start'
+  id:
+    | '__root__'
+    | '/'
+    | '/app'
+    | '/intimate'
+    | '/login'
+    | '/onboarding'
+    | '/privacy'
+    | '/terms'
+    | '/app/ai'
+    | '/app/credits'
+    | '/app/history'
+    | '/app/me'
+    | '/app/'
+    | '/api/public/bank-transfer'
+    | '/api/public/companion-daily-decay'
+    | '/api/public/companion-weekly-journal'
+    | '/api/public/vidu-ws'
+    | '/app/admin/evaluation'
+    | '/app/admin/payments'
+    | '/app/chat/$companionId'
+    | '/app/persona/$personaId'
+    | '/app/start/$slug'
+    | '/api/public/jobs/plan-expiry'
+    | '/api/public/jobs/reminder-push'
+    | '/app/admin/personas/$personaId'
+    | '/app/admin/personas/'
+    | '/api/public/auth/zalo/callback'
+    | '/api/public/auth/zalo/start'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  IntimateRoute: typeof IntimateRoute
+  LoginRoute: typeof LoginRoute
+  OnboardingRoute: typeof OnboardingRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
+  ApiPublicBankTransferRoute: typeof ApiPublicBankTransferRoute
+  ApiPublicCompanionDailyDecayRoute: typeof ApiPublicCompanionDailyDecayRoute
+  ApiPublicCompanionWeeklyJournalRoute: typeof ApiPublicCompanionWeeklyJournalRoute
+  ApiPublicViduWsRoute: typeof ApiPublicViduWsRoute
+  ApiPublicJobsPlanExpiryRoute: typeof ApiPublicJobsPlanExpiryRoute
+  ApiPublicJobsReminderPushRoute: typeof ApiPublicJobsReminderPushRoute
+  ApiPublicAuthZaloCallbackRoute: typeof ApiPublicAuthZaloCallbackRoute
+  ApiPublicAuthZaloStartRoute: typeof ApiPublicAuthZaloStartRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +381,239 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/intimate': {
+      id: '/intimate'
+      path: '/intimate'
+      fullPath: '/intimate'
+      preLoaderRoute: typeof IntimateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/': {
+      id: '/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/ai': {
+      id: '/app/ai'
+      path: '/ai'
+      fullPath: '/app/ai'
+      preLoaderRoute: typeof AppAiRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/credits': {
+      id: '/app/credits'
+      path: '/credits'
+      fullPath: '/app/credits'
+      preLoaderRoute: typeof AppCreditsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/history': {
+      id: '/app/history'
+      path: '/history'
+      fullPath: '/app/history'
+      preLoaderRoute: typeof AppHistoryRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/me': {
+      id: '/app/me'
+      path: '/me'
+      fullPath: '/app/me'
+      preLoaderRoute: typeof AppMeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/api/public/bank-transfer': {
+      id: '/api/public/bank-transfer'
+      path: '/api/public/bank-transfer'
+      fullPath: '/api/public/bank-transfer'
+      preLoaderRoute: typeof ApiPublicBankTransferRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/companion-daily-decay': {
+      id: '/api/public/companion-daily-decay'
+      path: '/api/public/companion-daily-decay'
+      fullPath: '/api/public/companion-daily-decay'
+      preLoaderRoute: typeof ApiPublicCompanionDailyDecayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/companion-weekly-journal': {
+      id: '/api/public/companion-weekly-journal'
+      path: '/api/public/companion-weekly-journal'
+      fullPath: '/api/public/companion-weekly-journal'
+      preLoaderRoute: typeof ApiPublicCompanionWeeklyJournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/vidu-ws': {
+      id: '/api/public/vidu-ws'
+      path: '/api/public/vidu-ws'
+      fullPath: '/api/public/vidu-ws'
+      preLoaderRoute: typeof ApiPublicViduWsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/admin/evaluation': {
+      id: '/app/admin/evaluation'
+      path: '/admin/evaluation'
+      fullPath: '/app/admin/evaluation'
+      preLoaderRoute: typeof AppAdminEvaluationRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/admin/payments': {
+      id: '/app/admin/payments'
+      path: '/admin/payments'
+      fullPath: '/app/admin/payments'
+      preLoaderRoute: typeof AppAdminPaymentsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/chat/$companionId': {
+      id: '/app/chat/$companionId'
+      path: '/chat/$companionId'
+      fullPath: '/app/chat/$companionId'
+      preLoaderRoute: typeof AppChatCompanionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/persona/$personaId': {
+      id: '/app/persona/$personaId'
+      path: '/persona/$personaId'
+      fullPath: '/app/persona/$personaId'
+      preLoaderRoute: typeof AppPersonaPersonaIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/start/$slug': {
+      id: '/app/start/$slug'
+      path: '/start/$slug'
+      fullPath: '/app/start/$slug'
+      preLoaderRoute: typeof AppStartSlugRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/api/public/jobs/plan-expiry': {
+      id: '/api/public/jobs/plan-expiry'
+      path: '/api/public/jobs/plan-expiry'
+      fullPath: '/api/public/jobs/plan-expiry'
+      preLoaderRoute: typeof ApiPublicJobsPlanExpiryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/reminder-push': {
+      id: '/api/public/jobs/reminder-push'
+      path: '/api/public/jobs/reminder-push'
+      fullPath: '/api/public/jobs/reminder-push'
+      preLoaderRoute: typeof ApiPublicJobsReminderPushRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/admin/personas/': {
+      id: '/app/admin/personas/'
+      path: '/admin/personas'
+      fullPath: '/app/admin/personas/'
+      preLoaderRoute: typeof AppAdminPersonasIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/admin/personas/$personaId': {
+      id: '/app/admin/personas/$personaId'
+      path: '/admin/personas/$personaId'
+      fullPath: '/app/admin/personas/$personaId'
+      preLoaderRoute: typeof AppAdminPersonasPersonaIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/api/public/auth/zalo/callback': {
+      id: '/api/public/auth/zalo/callback'
+      path: '/api/public/auth/zalo/callback'
+      fullPath: '/api/public/auth/zalo/callback'
+      preLoaderRoute: typeof ApiPublicAuthZaloCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/zalo/start': {
+      id: '/api/public/auth/zalo/start'
+      path: '/api/public/auth/zalo/start'
+      fullPath: '/api/public/auth/zalo/start'
+      preLoaderRoute: typeof ApiPublicAuthZaloStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AppRouteChildren {
+  AppAiRoute: typeof AppAiRoute
+  AppCreditsRoute: typeof AppCreditsRoute
+  AppHistoryRoute: typeof AppHistoryRoute
+  AppMeRoute: typeof AppMeRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppAdminEvaluationRoute: typeof AppAdminEvaluationRoute
+  AppAdminPaymentsRoute: typeof AppAdminPaymentsRoute
+  AppChatCompanionIdRoute: typeof AppChatCompanionIdRoute
+  AppPersonaPersonaIdRoute: typeof AppPersonaPersonaIdRoute
+  AppStartSlugRoute: typeof AppStartSlugRoute
+  AppAdminPersonasPersonaIdRoute: typeof AppAdminPersonasPersonaIdRoute
+  AppAdminPersonasIndexRoute: typeof AppAdminPersonasIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAiRoute: AppAiRoute,
+  AppCreditsRoute: AppCreditsRoute,
+  AppHistoryRoute: AppHistoryRoute,
+  AppMeRoute: AppMeRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppAdminEvaluationRoute: AppAdminEvaluationRoute,
+  AppAdminPaymentsRoute: AppAdminPaymentsRoute,
+  AppChatCompanionIdRoute: AppChatCompanionIdRoute,
+  AppPersonaPersonaIdRoute: AppPersonaPersonaIdRoute,
+  AppStartSlugRoute: AppStartSlugRoute,
+  AppAdminPersonasPersonaIdRoute: AppAdminPersonasPersonaIdRoute,
+  AppAdminPersonasIndexRoute: AppAdminPersonasIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  IntimateRoute: IntimateRoute,
+  LoginRoute: LoginRoute,
+  OnboardingRoute: OnboardingRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
+  ApiPublicBankTransferRoute: ApiPublicBankTransferRoute,
+  ApiPublicCompanionDailyDecayRoute: ApiPublicCompanionDailyDecayRoute,
+  ApiPublicCompanionWeeklyJournalRoute: ApiPublicCompanionWeeklyJournalRoute,
+  ApiPublicViduWsRoute: ApiPublicViduWsRoute,
+  ApiPublicJobsPlanExpiryRoute: ApiPublicJobsPlanExpiryRoute,
+  ApiPublicJobsReminderPushRoute: ApiPublicJobsReminderPushRoute,
+  ApiPublicAuthZaloCallbackRoute: ApiPublicAuthZaloCallbackRoute,
+  ApiPublicAuthZaloStartRoute: ApiPublicAuthZaloStartRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
