@@ -742,6 +742,7 @@ input,textarea,select{font-size:16px;max-width:100%}
 .voice-note{display:flex;flex-direction:column;gap:.35rem;min-width:220px;max-width:280px;padding:.6rem .7rem;border-radius:1.1rem;border-bottom-left-radius:6px;background:color-mix(in oklab,var(--surface-raised) 82%,transparent);border:1px solid color-mix(in oklab,var(--foreground) 10%,transparent);backdrop-filter:blur(14px)}
 .voice-note-row{display:flex;align-items:center;gap:.6rem}
 .voice-note-play{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:999px;background:var(--primary);color:var(--primary-foreground)}
+.voice-note-play,.voice-note-toggle,.msg-listen{cursor:pointer;transition:transform .15s,filter .15s}.voice-note-play:hover,.msg-listen:hover{filter:brightness(1.1)}.voice-note-play:active{transform:scale(.94)}
 .voice-note-wave{display:flex;align-items:center;gap:2px;flex:1;height:22px}
 .voice-note-wave i{display:block;width:3px;border-radius:2px;background:var(--foreground);transition:opacity .15s}
 .voice-note-row.is-playing .voice-note-wave i{animation:vnPulse 1s ease-in-out infinite alternate}

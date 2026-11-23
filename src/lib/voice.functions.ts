@@ -55,12 +55,18 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+// Gemini prebuilt voices used while Cartesia has no key.
+const GEMINI_VOICES: Record<string, string> = { "linh-ha-noi": "Aoede", vy: "Leda", ngoc: "Kore", my: "Zephyr", hoang: "Charon", "minh-da-nang": "Puck", "quan-can-tho": "Fenrir", khoi: "Orus" };
+function geminiVoice(slug: string | null, gender: PersonaGender): string {
+  return (slug && GEMINI_VOICES[slug]) || (gender === "male" ? "Puck" : "Kore");
+}
+
 function personaProfile(slug: string | null, gender: PersonaGender, region: Region, ageVibe: string): ProfileRow {
   const voice = voiceFor(slug, gender, region);
   return {
     id: slug ? `persona-${slug}` : `regional-${gender}-${region}`,
-    provider: "cartesia",
-    voice_id: voice.voice_id,
+    provider: "gemini",
+    voice_id: geminiVoice(slug, gender),
     persona_gender: gender,
     region: voice.accent,
     age_vibe: ageVibe,

@@ -47,8 +47,19 @@ function useClip(companionId: string, text: string) {
       current = audio;
       await audio.play();
     } catch {
-      setState("idle");
-      throw new Error("voice_failed");
+      // Fallback: the browser's own Vietnamese speech.
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) { setState("idle"); throw new Error("voice_failed"); }
+      if (current) current.pause();
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "vi-VN";
+      const vi = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("vi"));
+      if (vi) u.voice = vi;
+      const started = Date.now(); const est = estimateSeconds(text);
+      const tick = window.setInterval(() => setProgress(Math.min(1, (Date.now() - started) / 1000 / est)), 200);
+      u.onstart = () => setState("playing");
+      u.onend = u.onerror = () => { window.clearInterval(tick); setState("idle"); setProgress(0); };
+      window.speechSynthesis.speak(u);
     }
   };
   return { state, progress, duration, toggle };

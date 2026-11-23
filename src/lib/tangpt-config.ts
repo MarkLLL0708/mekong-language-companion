@@ -26,7 +26,7 @@ export const VIDEO_CALL_MAX_MINUTES = 30; // hard cap per call
 
 // Voice providers currently in use. Set to ["cartesia", "elevenlabs", ...] to enable more.
 // Only profiles from these providers are selectable/playable; other adapters stay dormant.
-export const ACTIVE_VOICE_PROVIDERS: string[] = ["cartesia"];
+export const ACTIVE_VOICE_PROVIDERS: string[] = ["gemini"];
 
 // Default engine for companion replies (also shown in admin reporting).
 // Runs directly on the project's own GEMINI_API_KEY via Google AI Studio;
