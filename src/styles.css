@@ -889,3 +889,8 @@ input,textarea,select{font-size:16px;max-width:100%}
 .place-card span{display:flex;flex-direction:column}
 .place-card small{color:var(--muted-foreground);font-size:.75rem}
 @media (prefers-reduced-motion:reduce){.call-avatar-idle{animation:none}}
+
+/* Dock menus float above the toolbar instead of pushing it up */
+.chat-dock .scene-menu{position:absolute;left:12px;right:12px;bottom:calc(100% + 6px);transform:none}
+.listen-modes .chat-pill-scene.on{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.listen-hint{margin:2px 4px 6px;font-size:.75rem;color:var(--muted-foreground)}

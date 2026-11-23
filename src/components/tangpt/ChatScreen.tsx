@@ -496,6 +496,7 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
       <div className="chat-suggest listen-modes" role="radiogroup" aria-label={t("Cách trò chuyện", "How to respond")}>
         {LISTEN_MODES.map((m) => <button type="button" role="radio" aria-checked={listenMode === m.id} key={m.id} className={`chat-pill chat-pill-scene${listenMode === m.id ? " on" : ""}`} onClick={() => setListenMode((cur) => cur === m.id ? null : m.id)}><span aria-hidden>{m.emoji}</span>{t(m.vi, m.en)}</button>)}
       </div>
+      {listenMode && (() => { const m = LISTEN_MODES.find((x) => x.id === listenMode); return m ? <p className="listen-hint" role="status">{m.emoji} {t(`${name} sẽ: ${m.vi.toLowerCase()} — chạm lại để tắt`, `${name} will: ${m.en.toLowerCase()} — tap again to turn off`)}</p> : null; })()}
       {(topicOpen || sceneOpen) && <div className="menu-dismiss" aria-hidden onClick={() => { setTopicOpen(false); setSceneOpen(false); }} />}
       {topicOpen && <div className="scene-menu fade-up" role="menu">
         {topics.map((topic) => <button key={topic.label} type="button" role="menuitem" onClick={() => { setTopicOpen(false); setDraft(topic.prompt); }}>
