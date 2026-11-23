@@ -81,3 +81,6 @@
 - [x] Linh (Hà Nội) and Hoàng (Sài Gòn) voice notes with their own regional voices; all characters mapped
 - [ ] Hoàng voice note heard in-app — no Hoàng chat on this account to test; voice mapping covered by tests
 - [ ] Central-accent (Huế/Đà Nẵng) voices — provider has none yet
+
+- [x] Realism: life status, proactive check-ins, relationship levels
+- [x] Clarify user location vs character city

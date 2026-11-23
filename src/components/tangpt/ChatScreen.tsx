@@ -27,13 +27,17 @@ import { burstSwarm } from "@/lib/reaction-burst";
 import { TasksSheet } from "./TasksSheet";
 import { wantsCall } from "@/lib/call-stage";
 import { giftChatText, parseGiftChat, type Gift } from "@/lib/call-gifts";
+import { OurStorySheet } from "./OurStorySheet";
+import { paceDelay, routineFor } from "@/lib/persona-routine";
+import { LEVELS, progressFor } from "@/lib/relationship-progress";
 import { SCENARIOS, parseReminder, scenarioById } from "@/lib/chat-extras";
 
-type Message = { id: string; from: "me" | "her"; text: string; status?: "sent" | "seen"; createdAt: string; image?: string };
+type Message = { id: string; from: "me" | "her"; text: string; status?: "sent" | "seen"; createdAt: string; image?: string; proactive?: boolean };
 type Companion = {
   id: string; name: string; personality: string; mode: string; region: string;
   address_self: string; address_other: string; persona_gender: string; welcome_enabled: boolean; intimate_mode?: boolean;
   persona_slug: string; vidu_avatar_image_url: string; video_call_enabled: boolean;
+  relationship_score: number; created_at: string;
 };
 
 const PAGE = 50;
@@ -82,6 +86,9 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
   const welcomedRef = useRef(false);
   const autoCalledRef = useRef(false);
   const [tasksOpen, setTasksOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => { const id = window.setInterval(() => setClock(new Date()), 60000); return () => window.clearInterval(id); }, []);
   const [giftOpen, setGiftOpen] = useState(false);
   const [suggested, setSuggested] = useState<string | null>(null);
   const [plusOpen, setPlusOpen] = useState(false);
@@ -129,7 +136,7 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
   useOverlayFlag("journal-sheet", journalOpen);
   useOverlayFlag("paywall", paywall);
 
-  const showBubbles = useCallback(async (bubbles: { text: string; delay_ms?: number; image_url?: string; caption_hint?: string }[], firstQuick = false) => {
+  const showBubbles = useCallback(async (bubbles: { text: string; delay_ms?: number; image_url?: string; caption_hint?: string }[], firstQuick = false, proactive = false) => {
     let first = true;
     for (const bubble of bubbles) {
       const line = bubble.text.trim();
@@ -138,12 +145,14 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
       const delay = bubble.delay_ms ?? typingTime(line);
       // After a long wait (e.g. a photo being read), the first line arrives almost at once.
       await wait(first && firstQuick ? Math.min(delay, 500) : delay);
+      const lead = first;
       first = false;
       setTyping(false);
       const id = crypto.randomUUID();
       if (!bubble.image_url) fireReaction(line);
       setMessages((list) => [...list, {
         id, from: "her", text: line, createdAt: new Date().toISOString(),
+        ...(proactive && lead ? { proactive: true } : {}),
         ...(bubble.image_url ? { image: bubble.image_url } : {}),
       }]);
       await wait(gap());
@@ -158,7 +167,7 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
     (async () => {
       const { data } = await supabase
         .from("companions")
-        .select("id, name, personality, mode, region, address_self, address_other, persona_gender, welcome_enabled, intimate_mode, persona_slug, vidu_avatar_image_url, video_call_enabled")
+        .select("id, name, personality, mode, region, address_self, address_other, persona_gender, welcome_enabled, intimate_mode, persona_slug, vidu_avatar_image_url, video_call_enabled, relationship_score, created_at")
         .eq("id", companionId)
         .maybeSingle();
       if (!active) return;
@@ -194,7 +203,7 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
           .lte("due_at", new Date().toISOString()).order("due_at").limit(1).maybeSingle();
         if (due) await supabase.from("companion_reminders").update({ notified_at: new Date().toISOString() }).eq("id", due.id);
         const result = await companionReply({ data: { companion_id: companionId, mode: "welcome_back", ...(due ? { reminder_note: due.title } : {}), ...(readModelOverride() ? { model_override: readModelOverride()! } : {}) } });
-        if (active && result.messages?.length) await showBubbles(result.messages);
+        if (active && result.messages?.length) await showBubbles(result.messages, false, true);
       } catch { /* im lặng, không làm phiền người dùng */ }
     })();
     return () => { active = false; };
@@ -309,7 +318,12 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
     }
 
     setMessages((list) => list.map((item) => (item.id === mine.id ? { ...item, status: "seen" } : item)));
+    // Busy moments (work, commute, asleep) take a little longer before she starts typing.
+    const extra = companion ? paceDelay(routineFor(companion.region).pace) - (Date.now() - startedAt) : 0;
+    if (extra > 0) await wait(extra);
     await showBubbles(bubbles, Date.now() - startedAt > 2500);
+    void supabase.from("companions").select("relationship_score").eq("id", companionId).maybeSingle()
+      .then(({ data }) => { if (data) setCompanion((c) => (c ? { ...c, relationship_score: data.relationship_score } : c)); });
   }
 
   const vi = lang === "vi";
@@ -364,6 +378,9 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
     { emoji: "✈️", label: t("Chuyến đi mơ ước", "Dream trip"), prompt: t("Nếu được đi đâu cuối tuần này thì đi đâu?", "If you could go anywhere this weekend, where?") },
   ];
 
+  const routine = companion ? routineFor(companion.region, clock) : null;
+  const prog = progressFor(companion?.relationship_score ?? 0);
+  const levelInfo = LEVELS[prog.level]!;
   let lastDay = "";
   return <main className="chat-screen chat-oled">
     <header className="chat-top">
@@ -377,6 +394,10 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
         </div>
         <strong>{name} <em className="ai-chip">AI</em></strong>
         {companion?.persona_slug && DIALECTS[companion.persona_slug] && <small className="chat-dialect">{t(...DIALECTS[companion.persona_slug]!)}{companion.intimate_mode ? t(" · Thân mật", " · Intimate") : ""}</small>}
+        {routine && <small className="life-status" role="status"><span aria-hidden>{routine.emoji}</span>{vi ? routine.vi : routine.en}{routine.pace === "slow" ? t(" · trả lời chậm", " · may reply slowly") : ""}</small>}
+        {companion && <button type="button" className="level-chip" onClick={() => setStoryOpen(true)} aria-label={t(`Mức thân thiết: ${levelInfo.vi}. Xem câu chuyện của hai bạn`, `Closeness: ${levelInfo.en}. View your story`)}>
+          <span aria-hidden>{levelInfo.emoji}</span>{vi ? levelInfo.vi : levelInfo.en}<span className="level-mini" aria-hidden><i style={{ width: `${prog.ratio * 100}%` }} /></span>
+        </button>}
       </div>
       <div className="chat-top-actions">
         <LangToggle />
@@ -432,6 +453,7 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
         const gift = parseGiftChat(message.text);
         return <div key={message.id} className={message.from === "me" ? "msg-wrap msg-wrap-me" : "msg-wrap"}>
           {separator && <div className="date-sep"><span>{separator}</span></div>}
+          {message.proactive && <div className="proactive-pill">{t(`${name} nhắn cho bạn lúc bạn vắng mặt`, `${name} texted you while you were away`)}</div>}
           {gift
             ? <div className="gift-card-msg"><span className="gift-card-emoji">{gift.emoji}</span><small>{t("Vừa tặng một món quà", "Just sent a gift")}</small><b>{gift.name}</b></div>
             : <div className={message.from === "me" ? "msg msg-me" : "msg msg-her"}>
@@ -505,6 +527,7 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
     {giftOpen && companion && <div className="chat-sheet-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setGiftOpen(false); }}>
       <GiftTray companionId={companion.id} personaGender={companion.persona_gender} onSent={onGiftSent} onReaction={onReactionSent} suggested={suggested} onClose={() => { setGiftOpen(false); setSuggested(null); }} />
     </div>}
+    {storyOpen && companion && <OurStorySheet companionId={companion.id} name={companion.name} score={companion.relationship_score ?? 0} since={companion.created_at} onClose={() => setStoryOpen(false)} />}
     {tasksOpen && companion && <TasksSheet companionId={companion.id} name={companion.name} onClose={() => setTasksOpen(false)} />}
     {burst && <GiftBurst key={burst.id} gift={burst.gift} combo={1} label={t(`Bạn đã tặng ${name} ${burst.gift.name[0].toLowerCase()} ${burst.gift.emoji}`, `You sent ${name} a ${burst.gift.name[1].toLowerCase()} ${burst.gift.emoji}`)} />}
     {rburst && <ReactionBurst key={rburst.id} emoji={rburst.emoji} swarm={rburst.swarm} />}

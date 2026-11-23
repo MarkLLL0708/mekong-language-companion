@@ -1,6 +1,7 @@
 import { scenarioById } from "./chat-extras";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { routineFor } from "./persona-routine";
 import { COMPANION_MODEL, COMPARE_MODELS, FAST_MODEL, TEST_MODEL_OVERRIDE, WELCOME_BACK_HOURS } from "./tangpt-config";
 import { ADMIN_USER_IDS } from "./tangpt-admin";
 import { COMPANION_JSON_REPAIR, withCompanionJsonRetry } from "./companion-json";
@@ -421,6 +422,7 @@ export const companionReply = createServerFn({ method: "POST" })
       partOfDay: clock.partOfDay,
       gap: gapText(lastAt),
       welcomeBack,
+      routine: routineFor((companion as { region: string }).region).promptVi,
     };
 
     // Trạng thái cảm xúc + kho ảnh khoảnh khắc của nhân vật

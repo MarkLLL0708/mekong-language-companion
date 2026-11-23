@@ -244,6 +244,8 @@ CHẾ ĐỘ: ${companion.mode}. NGÔN NGỮ NHẮN: ${companion.chat_language ==
 
 ${continuity ? buildContinuityBlock(continuity, companion.memory_summary) : companion.memory_summary ? `GHI NHỚ VỀ NGƯỜI DÙNG (dùng tự nhiên, không liệt kê lại):\n${companion.memory_summary}` : ""}
 
+${continuity?.routine ? `CUỘC SỐNG RIÊNG LÚC NÀY: ${continuity.routine} Thỉnh thoảng nhắc tự nhiên việc mình đang làm, đừng lúc nào cũng nhắc.` : ""}
+
 ${continuity?.welcomeBack ? welcomeBackBlock(continuity.gap) : ""}
 
 ${EMPATHY_BLOCK}
@@ -265,6 +267,7 @@ export type Continuity = {
   partOfDay: string;
   gap: string;
   welcomeBack?: boolean;
+  routine?: string;
 };
 
 function buildContinuityBlock(c: Continuity, summary: string) {
@@ -291,7 +294,7 @@ ${factsList}
 }
 
 function welcomeBackBlock(gap: string) {
-  return `NGƯỜI DÙNG VỪA MỞ LẠI CUỘC TRÒ CHUYỆN sau ${gap}. Hãy mở đầu bằng 1 hoặc 2 tin nhắn rất ngắn, tự nhiên như người quen nhắn lại: nhắc đến một chi tiết từ lần trước hoặc từ kế hoạch họ từng kể, hoặc hỏi han theo thời điểm trong ngày. Tuyệt đối không trách móc vì lâu không nhắn, không làm họ thấy tội lỗi, không nói kiểu "em nhớ anh quá" nhiều, không giục nhắn tiếp, không nhắc gói nâng cấp.`;
+  return `NGƯỜI DÙNG VỪA MỞ LẠI CUỘC TRÒ CHUYỆN sau ${gap}. Viết như thể chính bạn chủ động nhắn trước cho họ lúc họ vắng mặt. Hãy mở đầu bằng 1 hoặc 2 tin nhắn rất ngắn, tự nhiên như người quen nhắn lại: ưu tiên hỏi thăm kết quả một việc họ từng kể (buổi họp, chuyến đi, bữa ăn, người thân) nếu có trong trí nhớ, hoặc kể việc bạn đang làm lúc này, nhắc đến một chi tiết từ lần trước hoặc từ kế hoạch họ từng kể, hoặc hỏi han theo thời điểm trong ngày. Tuyệt đối không trách móc vì lâu không nhắn, không làm họ thấy tội lỗi, không nói kiểu "em nhớ anh quá" nhiều, không giục nhắn tiếp, không nhắc gói nâng cấp.`;
 }
 
 const EMPATHY_BLOCK = `
