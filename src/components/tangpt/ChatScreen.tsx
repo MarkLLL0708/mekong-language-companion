@@ -430,6 +430,9 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
       <button type="button" className="menu-item" onClick={() => { setMenuOpen(false); setMemoryOpen(true); }}>
         <Brain />{vi ? `${who} nhớ gì về bạn` : "What they remember about you"}
       </button>
+      <button type="button" className="menu-item" onClick={() => { setMenuOpen(false); setStoryOpen(true); }}>
+        <span aria-hidden>{levelInfo.emoji}</span>{t(`Câu chuyện của hai bạn · ${levelInfo.vi}`, `Our story · ${levelInfo.en}`)}
+      </button>
       <button type="button" className="menu-item" onClick={() => { setMenuOpen(false); setJournalOpen(true); }}>
         <BookHeart />{t("Nhật ký", "Journal")}
       </button>
@@ -492,9 +495,9 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
         <button type="button" className={`chat-pill chat-pill-scene${topicOpen ? " on" : ""}`} aria-expanded={topicOpen} onClick={() => { setTopicOpen((o) => !o); setSceneOpen(false); }}>
           <Hash size={14} />{t("Chủ đề", "Topics")}<ChevronDown size={14} />
         </button>
-      </div>
-      <div className="chat-suggest listen-modes" role="radiogroup" aria-label={t("Cách trò chuyện", "How to respond")}>
+        <span className="listen-modes" role="radiogroup" aria-label={t("Cách trò chuyện", "How to respond")}>
         {LISTEN_MODES.map((m) => <button type="button" role="radio" aria-checked={listenMode === m.id} key={m.id} className={`chat-pill chat-pill-scene${listenMode === m.id ? " on" : ""}`} onClick={() => { const on = listenMode !== m.id; setListenMode(on ? m.id : null); if (on && !typing) { void showBubbles(listenOpeners(m.id, companion?.address_self || "mình", companion?.address_other || "bạn").map((text) => ({ text }))).then(() => endRef.current?.scrollIntoView({ behavior: "smooth" })); } }}><span aria-hidden>{m.emoji}</span>{t(m.vi, m.en)}</button>)}
+        </span>
       </div>
       {listenMode && (() => { const m = LISTEN_MODES.find((x) => x.id === listenMode); return m ? <p className="listen-hint" role="status">{m.emoji} {t(`${name} sẽ: ${m.vi.toLowerCase()} — chạm lại để tắt`, `${name} will: ${m.en.toLowerCase()} — tap again to turn off`)}</p> : null; })()}
       {(topicOpen || sceneOpen) && <div className="menu-dismiss" aria-hidden onClick={() => { setTopicOpen(false); setSceneOpen(false); }} />}
