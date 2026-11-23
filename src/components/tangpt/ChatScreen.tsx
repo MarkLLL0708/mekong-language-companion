@@ -1,7 +1,7 @@
 import { DIALECTS, ICEBREAKERS } from "@/lib/persona-intros";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AudioLines, BookHeart, Brain, CalendarCheck, Check, ChevronDown, ChevronLeft, Eye, Gift as GiftIcon, Hash, ImagePlus, LoaderCircle, MoreHorizontal, Phone, Plus, RefreshCw, Sparkles, SendHorizontal, Theater, Trash2, Video, X } from "lucide-react";
+import { AudioLines, BookHeart, Brain, CalendarCheck, Check, ChevronDown, ChevronLeft, Eye, Gift as GiftIcon, Hash, ImagePlus, LoaderCircle, MapPin, MoreHorizontal, Phone, Plus, RefreshCw, Sparkles, SendHorizontal, Theater, Trash2, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Paywall } from "./Paywall";
@@ -465,6 +465,8 @@ export function ChatScreen({ companionId, autoCall = false, initialDraft }: { co
                     </div>)}
                 {message.text && (/^(\p{Extended_Pictographic}|\u200d|\ufe0f|\s){1,8}$/u.test(message.text)
                   ? <p className="msg-big-emoji">{message.text}</p>
+                  : message.from !== "me" && message.text.startsWith("📍")
+                  ? <a className="place-card" href={`https://www.google.com/maps/search/${encodeURIComponent(message.text.replace(/^📍\s*/, ""))}`} target="_blank" rel="noreferrer"><MapPin size={18} aria-hidden /><span><b>{message.text.replace(/^📍\s*/, "")}</b><small>{t("Mở bản đồ", "Open in Maps")}</small></span></a>
                   : message.from !== "me" && !message.image && voiceNoteIds.has(message.id)
                     ? <AudioMessage companionId={companionId} text={message.text} />
                     : <p>{message.text}</p>)}

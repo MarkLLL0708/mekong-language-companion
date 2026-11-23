@@ -880,3 +880,11 @@ input,textarea,select{font-size:16px;max-width:100%}
 .level-row div{display:grid}
 .level-row small{font-size:.74rem;color:var(--muted-foreground)}
 .settings-list a.settings-link{justify-content:flex-start;gap:10px;font-weight:600}
+
+/* Call: idle breathing, camera self-view, place cards */
+@keyframes call-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.call-avatar-idle{animation:call-breathe 4.2s ease-in-out infinite}
+.place-card{display:flex;align-items:center;gap:.6rem;min-height:44px;padding:.65rem .85rem;border-radius:1rem;background:var(--card);color:var(--card-foreground);border:1px solid var(--border);text-decoration:none}
+.place-card span{display:flex;flex-direction:column}
+.place-card small{color:var(--muted-foreground);font-size:.75rem}
+@media (prefers-reduced-motion:reduce){.call-avatar-idle{animation:none}}

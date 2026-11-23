@@ -428,6 +428,13 @@ export const companionReply = createServerFn({ method: "POST" })
     // Trạng thái cảm xúc + kho ảnh khoảnh khắc của nhân vật
     const [personaPool, { data: sharedRows }, { data: historyRows }, { data: stateRow }] = await Promise.all([personaPoolP, sharedP, imageHistoryP, stateP]);
     const sharedPool = ((sharedRows ?? []) as MomentRow[]).map((row) => ({ ...row, source: "shared" as const }));
+    // No curated moments yet: fall back to the character's own gallery photos as candid selfies.
+    if (!personaPool.length && personaSlug) {
+      const { data: gal } = await supabase.from("personas").select("gallery_urls").eq("slug", personaSlug).maybeSingle();
+      for (const [i, url] of (((gal as { gallery_urls?: string[] } | null)?.gallery_urls) ?? []).entries()) {
+        (personaPool as PoolItem[]).push({ id: `gallery-${personaSlug}-${i}`, category: "selfie", image_url: url, caption_hint: "", source: "persona" });
+      }
+    }
     const recentIds = ((historyRows ?? []) as { image_id: string | null }[])
       .map((row) => row.image_id)
       .filter((id): id is string => Boolean(id));
@@ -500,7 +507,7 @@ export const companionReply = createServerFn({ method: "POST" })
       if (exhausted) console.warn("image_pool_exhausted", { category: wanted, companion_id: data.companion_id });
       if (pick) {
         let url = pick.image_url;
-        if (!url.startsWith("http")) {
+        if (!url.startsWith("http") && !url.startsWith("/")) {
           const { data: signed } = await poolReader.storage.from("persona-media").createSignedUrl(url, 3600);
           url = signed?.signedUrl ?? "";
         }
@@ -508,10 +515,10 @@ export const companionReply = createServerFn({ method: "POST" })
         if (url && last) {
           last.image_url = url;
           if (pick.caption_hint) last.caption_hint = pick.caption_hint;
-          await supabase.from("companion_image_history").insert({
+          if (!pick.id.startsWith("gallery-")) await supabase.from("companion_image_history").insert({
             companion_id: data.companion_id, image_source: pick.source, image_id: pick.id,
           });
-          if (pick.source === "persona") await supabase.rpc("mark_image_moment_shown", { _moment_id: pick.id });
+          if (pick.source === "persona" && !pick.id.startsWith("gallery-")) await supabase.rpc("mark_image_moment_shown", { _moment_id: pick.id });
         }
       }
     }

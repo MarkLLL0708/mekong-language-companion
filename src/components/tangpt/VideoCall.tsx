@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Captions, CaptionsOff, Gift as GiftIcon, Hand, Keyboard, LoaderCircle, MessageSquareText, Mic, MicOff, PhoneOff, Send, Square, Video, VideoOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LangToggle, useLang } from "./Language";
+import { describeCallFrame } from "@/lib/call-vision.functions";
 import { endVideoCall, recordVideoCallMinute, startVideoCall } from "@/lib/video-call.functions";
 import { signalingFrameMetadata } from "@/lib/signaling-diagnostics";
 import { CallConversationPacer } from '@/lib/call-conversation';
@@ -447,6 +448,30 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
     return true;
   }
 
+  // Call vision: every ~40s, a small camera frame becomes a scene note the avatar reacts to (only when the scene changes).
+  const lastSceneRef = useRef("");
+  useEffect(() => {
+    if (phase !== "connected" || !cameraOn) return;
+    const timer = window.setInterval(async () => {
+      if (document.hidden || speakingRef.current) return;
+      const video = localVideoRef.current?.querySelector("video");
+      if (!video || !video.videoWidth) return;
+      const scale = Math.min(1, 480 / video.videoWidth);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
+      try {
+        const { note } = await describeCallFrame({ data: { image_data: canvas.toDataURL("image/jpeg", 0.65) } });
+        if (!note || note === lastSceneRef.current || speakingRef.current) return;
+        lastSceneRef.current = note;
+        pushToAvatar(`[camera] Bạn vừa thấy qua camera: ${note}. Nếu đáng nói thì phản ứng tự nhiên một câu ngắn như đang gọi video thật.`);
+      } catch { /* vision is optional */ }
+    }, 40000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, cameraOn]);
+
   function sendSignal(type: number, payload: Record<string, unknown>): boolean {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return false;
@@ -545,7 +570,7 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
 
   return <div className="call-overlay" role="dialog" aria-label={t("Cuộc gọi video", "Video call")}>
     <div className="call-stage">
-      <video ref={remoteVideoRef} className="call-remote" autoPlay playsInline />
+      <video ref={remoteVideoRef} className={phase === "connected" ? "call-remote" : "call-remote call-avatar-idle"} autoPlay playsInline />
       {phase !== "connected" && <div className="call-status">
         {phase === "connecting" && <LoaderCircle className="animate-spin" />}
         <strong>{companionName}</strong>
