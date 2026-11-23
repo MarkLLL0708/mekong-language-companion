@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { PersonaCard } from "./PersonaCard";
+import { CompanionAvatar } from "./CompanionAvatar";
 import { StoryTray } from "./StoryTray";
 import { RegionChipBar } from "./RegionChipBar";
 import { useRegionTheme } from "./RegionTheme";
@@ -36,7 +37,7 @@ export function CompanionTab() {
       <div className="page-title"><span>{t("CUỘC TRÒ CHUYỆN", "CONVERSATIONS")}</span><h1>{t("Cuộc trò chuyện của bạn", "Your conversations")}</h1></div>
       <StoryTray companions={list} />
       <div className="chat-list">{list.map((row) => <button type="button" key={row.id} onClick={() => navigate({ to: "/app/chat/$companionId", params: { companionId: row.id } })}>
-        <div className="avatar-orbit small"><span>{row.name[0]}</span></div>
+        <CompanionAvatar name={row.name} slug={row.persona_slug} />
         <div><strong>{row.name}</strong><p>{row.last_message_preview || `${row.personality} · ${row.mode}`}</p></div>
         <time>{relativeTime(row.last_message_at ?? row.created_at, vi)}</time>
       </button>)}</div>

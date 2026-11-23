@@ -5,6 +5,7 @@ import { LangToggle, useLang } from "./Language";
 import { Button } from "@/components/ui/button";
 import { companionGenderMix, navLabel, relativeTime, useCompanions } from "@/lib/tangpt-companions";
 import { REPLY_HELPER_ENABLED } from "@/lib/tangpt-config";
+import { CompanionAvatar } from "./CompanionAvatar";
 import { LegalFooter } from "./LegalFooter";
 
 const companionItems = [
@@ -59,7 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="chat-desktop-list">
         <h2>{t("Cuộc trò chuyện", "Conversations")}</h2>
         <div className="chat-list">{(rows ?? []).map((row) => <Link key={row.id} to="/app/chat/$companionId" params={{ companionId: row.id }} className={row.id === activeId ? "active" : ""}>
-          <div className="avatar-orbit small"><span>{row.name[0]}</span></div>
+          <CompanionAvatar name={row.name} slug={row.persona_slug} />
           <div className="min-w-0"><strong>{row.name}</strong><p>{row.last_message_preview || row.personality}</p></div>
           <time>{relativeTime(row.last_message_at ?? row.created_at, lang === "vi")}</time>
         </Link>)}</div>
@@ -73,11 +74,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     <main className="app-shell">
       <header className="app-top">
         <div className="nav-side">
-          <Button variant="ghost" size="sm" className="min-h-11" aria-label={t("Quay lại", "Back")} onClick={() => router.navigate({ to: parentOf(pathname) })}><ArrowLeft />{t("Quay lại", "Back")}</Button>
+          <Button variant="ghost" size="sm" className="min-h-11" aria-label={t("Quay lại", "Back")} onClick={() => router.navigate({ to: parentOf(pathname) })}><ArrowLeft /><span className="back-label">{t("Quay lại", "Back")}</span></Button>
           <Link to="/app" className="brand"><span>Tán</span>GPT<i /></Link>
         </div>
         <div className="top-actions">
-          <Button asChild variant="ghost" size="icon" aria-label={homeLabel} title={homeLabel}><Link to="/"><Home /></Link></Button>
+          <Button asChild variant="ghost" size="icon" className="top-home" aria-label={homeLabel} title={homeLabel}><Link to="/"><Home /></Link></Button>
           <LangToggle />
         </div>
       </header>
