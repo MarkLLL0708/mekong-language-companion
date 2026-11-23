@@ -151,72 +151,38 @@ const cartesia: VoiceAdapter = {
 
 /* ---------------- Google Gemini TTS ---------------- */
 
-function wavFromPcm(pcm: Uint8Array, sampleRate = 24000, channels = 1, bitsPerSample = 16): Uint8Array {
-  const blockAlign = (channels * bitsPerSample) / 8;
-  const byteRate = sampleRate * blockAlign;
-  const out = new Uint8Array(44 + pcm.length);
-  const view = new DataView(out.buffer);
-  const ascii = (offset: number, value: string) => {
-    for (let i = 0; i < value.length; i += 1) view.setUint8(offset + i, value.charCodeAt(i));
-  };
-  ascii(0, "RIFF");
-  view.setUint32(4, 36 + pcm.length, true);
-  ascii(8, "WAVE");
-  ascii(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, channels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, byteRate, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, bitsPerSample, true);
-  ascii(36, "data");
-  view.setUint32(40, pcm.length, true);
-  out.set(pcm, 44);
-  return out;
-}
-
 const gemini: VoiceAdapter = {
   key: "gemini",
-  envKeys: ["GEMINI_API_KEY"],
+  envKeys: ["LOVABLE_API_KEY"],
   async synthesize({ text, voice_id, style_prompt, late_night }) {
-    const key = env("GEMINI_API_KEY");
-    if (!key) throw new VoiceError("missing_key", "GEMINI_API_KEY is required.");
+    const key = env("LOVABLE_API_KEY");
+    if (!key) throw new VoiceError("missing_key", "LOVABLE_API_KEY is required.");
     assertVoiceId(voice_id);
 
-    const instruction = withLateNight(style_prompt, late_night);
-    const prompt = instruction ? `${instruction}\n\n${text}` : text;
+    const base = "Speak in natural, relaxed Vietnamese like a real person sending a casual voice message to someone close — warm, conversational, with natural breaths and pauses, never like a news reader or robot.";
+    const instruction = [base, withLateNight(style_prompt, late_night)].filter(Boolean).join(" ");
+    const prompt = `${instruction}\n\nSay: ${text}`;
 
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice_id } } },
-          },
-        }),
-      },
-    );
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/audio/speech", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model: "google/gemini-3.1-flash-tts-preview",
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice_id } } },
+        },
+      }),
+    });
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
       console.error("gemini tts error", response.status, detail.slice(0, 500));
       throw new VoiceError("provider_failed", `gemini returned ${response.status}`);
     }
-    const payload = (await response.json()) as {
-      candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[];
-    };
-    const part = payload.candidates?.[0]?.content?.parts?.find((item) => item.inlineData?.data);
-    const base64 = part?.inlineData?.data;
-    if (!base64) throw new VoiceError("provider_failed", "gemini returned no audio.");
-    const binary = atob(base64);
-    const pcm = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) pcm[i] = binary.charCodeAt(i);
-    const rate = Number(/rate=(\d+)/.exec(part?.inlineData?.mimeType ?? "")?.[1] ?? 24000);
-    return { bytes: wavFromPcm(pcm, rate), contentType: "audio/wav" };
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length < 100) throw new VoiceError("provider_failed", "gemini returned no audio.");
+    return { bytes, contentType: response.headers.get("content-type") ?? "audio/wav" };
   },
 };
 

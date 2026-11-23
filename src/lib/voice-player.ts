@@ -58,18 +58,7 @@ export function useCompanionVoice(companionId: string) {
           void audio.play().catch(() => resolve());
         });
       } catch {
-        if (typeof window !== "undefined" && "speechSynthesis" in window && !muted) {
-          setStatus("playing");
-          await new Promise<void>((resolve) => {
-            window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(text);
-            u.lang = "vi-VN";
-            const vi = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("vi"));
-            if (vi) u.voice = vi;
-            u.onend = u.onerror = () => resolve();
-            window.speechSynthesis.speak(u);
-          });
-        }
+        // No robotic browser fallback.
       } finally {
         if (audioRef.current) {
           audioRef.current = null;
