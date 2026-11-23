@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ChatScreen } from "@/components/tangpt/ChatScreen";
 
 export const Route = createFileRoute("/app/chat/$companionId")({
-  validateSearch: (s: Record<string, unknown>): { call?: boolean | undefined } => ({ call: s["call"] === true || s["call"] === "1" || s["call"] === 1 || undefined }),
+  validateSearch: (s: Record<string, unknown>): { call?: boolean | undefined; draft?: string | undefined } => ({ call: s["call"] === true || s["call"] === "1" || s["call"] === 1 || undefined, draft: typeof s["draft"] === "string" ? s["draft"].slice(0, 500) : undefined }),
   component: ChatRoute,
   head: () => ({
     meta: [
@@ -18,6 +18,6 @@ export const Route = createFileRoute("/app/chat/$companionId")({
 
 function ChatRoute() {
   const { companionId } = Route.useParams();
-  const { call } = Route.useSearch();
-  return <ChatScreen companionId={companionId} autoCall={call === true} />;
+  const { call, draft } = Route.useSearch();
+  return <ChatScreen companionId={companionId} autoCall={call === true} initialDraft={draft} />;
 }

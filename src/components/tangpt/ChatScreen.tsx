@@ -56,14 +56,14 @@ const toMessage = (row: Row): Message => ({
   id: row.id, from: row.role === "assistant" ? "her" : "me", text: row.content, status: "seen", createdAt: row.created_at,
 });
 
-export function ChatScreen({ companionId, autoCall = false }: { companionId: string; autoCall?: boolean }) {
+export function ChatScreen({ companionId, autoCall = false, initialDraft }: { companionId: string; autoCall?: boolean; initialDraft?: string | undefined }) {
   const { t, lang } = useLang();
   const navigate = useNavigate();
   const [companion, setCompanion] = useState<Companion | null>(null);
   const [missing, setMissing] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const voiceNoteIds = useMemo(() => pickVoiceNotes(messages), [messages]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialDraft ?? "");
   const [typing, setTyping] = useState(false);
   const [readingPhoto, setReadingPhoto] = useState(false);
   const [awaiting, setAwaiting] = useState(false);

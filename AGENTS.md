@@ -28,3 +28,4 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+- Daily story moments are derived client-side from character photos (src/lib/stories.ts), not stored rows — keeps them free and in sync with admin media.
