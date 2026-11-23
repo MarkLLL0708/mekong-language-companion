@@ -31,3 +31,21 @@ describe("pickBatch", () => {
     expect(batch.map((b) => b.id)).toEqual(["g", "3", "4", "5", "6", "7"]);
   });
 });
+
+import { BargeIn, wantsCall } from "./call-stage";
+
+describe("auto call + barge-in", () => {
+  it("detects call requests in English and Vietnamese, not small talk", () => {
+    expect(wantsCall("can we video call?")).toBe(true);
+    expect(wantsCall("call me now")).toBe(true);
+    expect(wantsCall("gọi video đi em")).toBe(true);
+    expect(wantsCall("what's the weather today")).toBe(false);
+  });
+  it("interrupts only after 2 loud samples while the avatar speaks", () => {
+    const b = new BargeIn();
+    expect(b.sample(0.1, false, 0)).toBe(false);
+    expect(b.sample(0.1, true, 100)).toBe(false);
+    expect(b.sample(0.1, true, 350)).toBe(true);
+    expect(b.sample(0.02, true, 600)).toBe(false);
+  });
+});

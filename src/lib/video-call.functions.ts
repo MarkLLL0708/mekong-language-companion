@@ -13,7 +13,7 @@ const VIDU_API = "https://api.vidu.com";
 // text's emotion, so delivery must carry visible feeling.
 const EXPRESSIVE_DELIVERY = `\nBIỂU CẢM KHI NÓI: Nói có cảm xúc rõ ràng — cười khẽ, ngạc nhiên, trêu, trầm ngâm — bằng từ cảm thán tự nhiên (ơ, trời ơi, hihi, ừm…) và nhịp câu thay đổi, để gương mặt có biểu cảm sống động; tránh giọng đều đều như đọc.`;
 const GIFT_REACTIONS = `\nQUÀ TẶNG: Khi nhận tin bắt đầu bằng [gift], đó là chỉ dẫn sân khấu: người ấy vừa tặng quà thật trong ứng dụng. Phản ứng ngay bằng lời và cảm xúc như mô tả, 1-2 câu, không đọc to chữ [gift] hay chỉ dẫn.`;
-const STAGE_CUES = `\nSÂN KHẤU: Tin bắt đầu bằng [action], [outfit] hoặc [scene] là chỉ dẫn diễn xuất từ người ấy, không phải lời họ nói. Thể hiện cử chỉ/bối cảnh bằng biểu cảm và một câu ngắn tự nhiên; không bao giờ đọc to chữ trong ngoặc vuông.`;
+const STAGE_CUES = `\nSÂN KHẤU: Tin bắt đầu bằng [action], [outfit] hoặc [scene] là chỉ dẫn diễn xuất từ người ấy, không phải lời họ nói. Thể hiện cử chỉ/bối cảnh bằng biểu cảm và một câu ngắn tự nhiên; không bao giờ đọc to chữ trong ngoặc vuông.\nTỰ NHIÊN: Tự chủ động dùng cử chỉ và biểu cảm khi nói (vẫy tay khi chào, bật cười khi vui, nháy mắt khi trêu, chống cằm khi nghĩ, bắn tim khi được khen, vẫy tay chúc ngủ ngon khi tạm biệt) mà không cần ai nhắc. Nếu người ấy chen ngang, dừng ngay và lắng nghe.`;
 const SUMMARY_MODEL = "openai/gpt-6-astra";
 
 export class VideoCallError extends Error {

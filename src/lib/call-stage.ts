@@ -88,3 +88,28 @@ export function pickBatch(pending: readonly QueuedComment[], max = 6): QueuedCom
   const comments = clean.filter((c) => c.kind === "comment");
   return [...gifts, ...comments.slice(-Math.max(0, max - gifts.length))].slice(0, Math.max(max, gifts.length));
 }
+
+/** True when a chat message asks to start a call ("call me", "gọi video đi", "can I see you"). */
+export function wantsCall(text: string): boolean {
+  const t = text.toLowerCase().normalize("NFC");
+  return /\b(video ?call|call me|let'?s (video )?call|facetime|can i see you|wanna see you|want to see you)\b/.test(t)
+    || /(gọi (video|điện|cho anh|cho em|cho mình|đi|nha|nhé)|call (video|đi|nha)|cho (anh|em|mình) (xem|nhìn) mặt|muốn (nhìn|thấy) (em|anh) quá)/.test(t);
+}
+
+/**
+ * Hands-free barge-in: the user's voice must stay above `threshold` for `ticks`
+ * consecutive samples while the avatar talks, so a cough or speaker echo never cuts it off.
+ */
+export class BargeIn {
+  private loud = 0;
+  private lastFire = -Infinity;
+  constructor(private threshold = 0.06, private ticks = 2, private cooldownMs = 1500) {}
+  sample(rms: number, avatarSpeaking: boolean, now: number): boolean {
+    if (!avatarSpeaking || rms < this.threshold) { this.loud = 0; return false; }
+    this.loud += 1;
+    if (this.loud < this.ticks || now - this.lastFire < this.cooldownMs) return false;
+    this.loud = 0;
+    this.lastFire = now;
+    return true;
+  }
+}

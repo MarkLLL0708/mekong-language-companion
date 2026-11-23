@@ -8,7 +8,7 @@ import { CallConversationPacer } from '@/lib/call-conversation';
 import { giftCueText, QUICK_TOPICS, type Gift } from '@/lib/call-gifts';
 import { GiftTray } from './GiftTray';
 import { GiftBurst } from './GiftBurst';
-import { GESTURES, OUTFITS, SCENES, GestureScheduler, gestureCue, lookCue, type Look } from '@/lib/call-stage';
+import { GESTURES, OUTFITS, SCENES, BargeIn, GestureScheduler, gestureCue, lookCue, type Look } from '@/lib/call-stage';
 
 const ALIRTC_SRC = "https://g.alicdn.com/apsara-media-box/imp-web-rtc/7.1.9/aliyun-rtc-sdk.js";
 
@@ -88,6 +88,9 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
   const pacerRef = useRef<CallConversationPacer | null>(null);
   const pacingTimerRef = useRef<number | null>(null);
   const speechTimerRef = useRef<number | null>(null);
+  const speakingRef = useRef(false);
+  const bargeInRef = useRef(new BargeIn());
+  const interruptRef = useRef<() => void>(() => {});
   const micMonitorRef = useRef<{ stream: MediaStream; context: AudioContext; timer: number } | null>(null);
 
   const monitorMic = useCallback(async () => {
@@ -104,6 +107,8 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
         analyser.getFloatTimeDomainData(samples);
         const rms = Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
         if (rms > 0.035) pacerRef.current?.userActivity(Date.now());
+        // Hands-free interrupt: talking over the avatar cuts it off, like a real call.
+        if (bargeInRef.current.sample(rms, speakingRef.current, Date.now())) interruptRef.current();
       }, 250);
       micMonitorRef.current = { stream, context, timer };
     } catch { /* Transcription/typing still reset activity when microphone is unavailable. */ }
@@ -303,9 +308,10 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
           if (captionTimerRef.current) window.clearTimeout(captionTimerRef.current);
           captionTimerRef.current = window.setTimeout(() => setCaption(""), Math.min(20000, Math.max(4000, text.split(/\s+/).length * 450)));
           pacerRef.current?.assistantActivity(Date.now(), true);
+          speakingRef.current = true;
           if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
           // Transcription is not a playback-ended event: conservatively reserve speech time.
-          speechTimerRef.current = window.setTimeout(() => pacerRef.current?.assistantActivity(Date.now(), false), Math.min(25000, Math.max(6000, text.split(/\s+/).length * 500)));
+          speechTimerRef.current = window.setTimeout(() => { speakingRef.current = false; pacerRef.current?.assistantActivity(Date.now(), false); }, Math.min(25000, Math.max(6000, text.split(/\s+/).length * 500)));
         }
       }
     });
@@ -453,9 +459,11 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
   function interrupt() {
     if (sendSignal(7, { audio_interrupted: { live_id: liveIdRef.current } })) {
       setCaption("");
+      speakingRef.current = false;
       pacerRef.current?.userActivity(Date.now());
     }
   }
+  interruptRef.current = interrupt;
 
   function flashNote(text: string) {
     setStageNote(text);

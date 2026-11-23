@@ -25,6 +25,7 @@ import { GiftBurst } from "./GiftBurst";
 import { ReactionBurst } from "./ReactionBurst";
 import { burstSwarm } from "@/lib/reaction-burst";
 import { TasksSheet } from "./TasksSheet";
+import { wantsCall } from "@/lib/call-stage";
 import { giftChatText, parseGiftChat, type Gift } from "@/lib/call-gifts";
 import { SCENARIOS, parseReminder, scenarioById } from "@/lib/chat-extras";
 
@@ -270,6 +271,8 @@ export function ChatScreen({ companionId, autoCall = false }: { companionId: str
     const mine: Message = { id: crypto.randomUUID(), from: "me", text, status: "sent", createdAt: new Date().toISOString(), ...(image ? { image } : {}) };
     setMessages((list) => [...list, mine]);
     setDraft("");
+    // Asking for a call in chat opens it straight away; no button needed.
+    if (canCall && text && wantsCall(text)) { window.setTimeout(() => setCallOpen(true), 600); return; }
     setPending(null);
     if (fileRef.current) fileRef.current.value = "";
     setTyping(true);
