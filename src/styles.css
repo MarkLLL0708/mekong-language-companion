@@ -921,3 +921,14 @@ input,textarea,select{font-size:16px;max-width:100%}
 .chat-pill{height:44px}
 .listen-hint{margin:0 4px 4px}
 }
+
+/* Landing hero faces (separate from the in-app story tray) */
+.hero-faces{display:flex;gap:12px;overflow-x:auto;margin-top:28px;padding:4px 2px 8px;scrollbar-width:none;scroll-snap-type:x mandatory}.hero-faces::-webkit-scrollbar{display:none}
+.hero-face{flex:none;display:grid;justify-items:center;gap:8px;width:72px;scroll-snap-align:start;text-decoration:none;color:var(--muted-foreground);font-size:.75rem;font-weight:600}
+.hero-face-ring{position:relative;display:block;width:64px;height:64px;padding:2px;border-radius:50%;background:var(--gradient-accent);transition:transform .2s ease}
+.hero-face-ring img{display:block;width:100%;height:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;object-position:center 20%;border:2px solid var(--background);background:var(--surface-raised)}
+.hero-face-ring::after{content:"";position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:oklch(0.78 0.17 150);border:2.5px solid var(--background)}
+.hero-face:hover .hero-face-ring{transform:translateY(-2px)}.hero-face:hover small,.hero-face:focus-visible small{color:var(--foreground)}
+.hero-face:focus-visible{outline:2px solid var(--primary);outline-offset:4px;border-radius:12px}
+.vc-status{left:auto;max-width:calc(100% - 80px);white-space:nowrap}
+.vc-you{top:64px;bottom:auto;width:72px;height:100px}

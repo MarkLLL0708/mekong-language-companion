@@ -19,7 +19,8 @@ import teaser1 from "@/assets/intimate-teaser-1.jpg.asset.json";
 import teaser2 from "@/assets/intimate-teaser-2.jpg.asset.json";
 import { Flame, Lock } from "lucide-react";
 import { INTRO_QUOTES } from "@/lib/persona-intros";
-const khoiPhoto = "/__l5e/assets-v1/ee14bfe9-bdff-4d68-9037-8deef43e6a0e/khoi-main.jpg";
+import khoiAsset from "@/assets/personas/khoi-khoi-main.jpg.asset.json";
+const khoiPhoto = khoiAsset.url;
 
 type Gender = "all" | "her" | "him";
 const lineup: { slug: string; name: string; age: number; city: [string, string]; photo: string; gender: "her" | "him"; quote: [string, string] }[] = [
@@ -73,7 +74,7 @@ export function LandingPage() {
         <h1>{t("Tin nhắn lúc 2 giờ sáng, không bao giờ bị seen.", "Your 2am texts. Never left on read.")}</h1>
         <p>{t("Chọn crush AI của bạn. Nhắn, gọi video, nghe giọng quê — và để họ thả thính lại.", "Pick your AI crush. Text, video call, hear their hometown accent — and let them flirt back.")}</p>
         <div className="flex flex-col gap-3 sm:flex-row"><Button asChild variant="gradient" size="lg">{TEST_GUEST_MODE || userId ? <Link to={appTarget}>{t("Dùng thử miễn phí", "Try it free")} <ArrowRight /></Link> : <Link to="/login" search={{ mode: "signup" }}>{t("Dùng thử miễn phí", "Try it free")} <ArrowRight /></Link>}</Button><Button variant="outline" size="lg" onClick={() => document.getElementById("lineup")?.scrollIntoView({ behavior: "smooth" })}>{t("Xem ai đang online", "See who's online")}</Button></div>
-        <div className="story-row" aria-label={t("Nhân vật đang online", "Characters online")}>{lineup.map((p) => <Link key={p.slug} to="/app/start/$slug" params={{ slug: p.slug }} className="story-bubble"><span className="story-ring"><img src={p.photo} alt="" /></span><small>{p.name}</small></Link>)}</div>
+        <div className="hero-faces" aria-label={t("Nhân vật đang online", "Characters online")}>{lineup.map((p) => <Link key={p.slug} to="/app/start/$slug" params={{ slug: p.slug }} className="hero-face"><span className="hero-face-ring"><img src={p.photo} alt="" /></span><small>{p.name}</small></Link>)}</div>
         <div className="trust-note"><ShieldCheck /> {t("Chân thành trước. Mánh khóe để sau.", "Sincerity first. Tricks later.")}</div>
       </div>
       <div id="demo" className="phone-stage fade-up-delay">
@@ -100,7 +101,7 @@ export function LandingPage() {
         <div className="vc-mock">
           <img key={callee.name} src={callee.photo} alt="" />
           <b className="ai-badge vc-badge">AI</b>
-          <span className="vc-status"><i />{t(`${callee.name} · AI · Đang gọi`, `${callee.name} · AI · On the call`)}<span className="voice-wave" aria-hidden><i /><i /><i /><i /></span></span><span className="vc-quality">HD · {t("Trực tiếp", "Live")}</span><p key={`sub-${callee.slug}`} className="vc-subtitle">{t(callLines[callee.slug]?.[0] ?? "", callLines[callee.slug]?.[1] ?? "")}</p>
+          <span className="vc-status"><i />{t(`${callee.name} · AI · Đang gọi`, `${callee.name} · AI · On the call`)}<span className="voice-wave" aria-hidden><i /><i /><i /><i /></span></span><p key={`sub-${callee.slug}`} className="vc-subtitle">{t(callLines[callee.slug]?.[0] ?? "", callLines[callee.slug]?.[1] ?? "")}</p>
           <div className="vc-you"><Video /><small>{t("Bạn", "You")}</small></div>
           <div className="vc-buttons"><span><Mic /></span><Link to="/app/start/$slug" params={{ slug: callee.slug }} search={{ call: true }} className="vc-call" aria-label={t(`Gọi ${callee.name}`, `Call ${callee.name}`)}><Video /></Link><span className="vc-end"><PhoneOff /></span></div>
         </div>
