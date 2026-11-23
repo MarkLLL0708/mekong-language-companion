@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, History, Home, Lightbulb, MessageCircle, UserRound } from "lucide-react";
+import { ArrowLeft, History, Home, Lightbulb, MessageCircle, Radio, UserRound } from "lucide-react";
 import { LangToggle, useLang } from "./Language";
 import { Button } from "@/components/ui/button";
 import { companionGenderMix, navLabel, relativeTime, useCompanions } from "@/lib/tangpt-companions";
@@ -9,6 +9,7 @@ import { LegalFooter } from "./LegalFooter";
 
 const companionItems = [
   { to: "/app/ai", icon: MessageCircle, vi: "Bạn gái AI", en: "AI girlfriend", exact: false },
+  { to: "/app/live", icon: Radio, vi: "Live", en: "Live", exact: false },
   { to: "/app/me", icon: UserRound, vi: "Tôi", en: "Me", exact: false },
 ] as const;
 
@@ -18,6 +19,7 @@ const items = REPLY_HELPER_ENABLED
       companionItems[0],
       { to: "/app/history", icon: History, vi: "Lịch sử", en: "History", exact: false } as const,
       companionItems[1],
+      companionItems[2],
     ]
   : companionItems;
 
@@ -27,6 +29,7 @@ function parentOf(pathname: string): string {
   const p = pathname.replace(/\/$/, "");
   if (p === "/app" || p === "/app/ai") return "/";
   if (p.startsWith("/app/admin/personas/")) return "/app/admin/personas";
+  if (p.startsWith("/app/live/")) return "/app/live";
   if (p.startsWith("/app/persona/") || p.startsWith("/app/chat/")) return "/app/ai";
   return "/app";
 }

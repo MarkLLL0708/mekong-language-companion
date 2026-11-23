@@ -28,6 +28,8 @@ import { Route as ApiPublicViduWsRouteImport } from './routes/api/public/vidu-ws
 import { Route as AppAdminEvaluationRouteImport } from './routes/app.admin.evaluation'
 import { Route as AppAdminPaymentsRouteImport } from './routes/app.admin.payments'
 import { Route as AppChatCompanionIdRouteImport } from './routes/app.chat.$companionId'
+import { Route as AppLiveIndexRouteImport } from './routes/app.live.index'
+import { Route as AppLiveSlugRouteImport } from './routes/app.live.$slug'
 import { Route as AppPersonaPersonaIdRouteImport } from './routes/app.persona.$personaId'
 import { Route as AppStartSlugRouteImport } from './routes/app.start.$slug'
 import { Route as ApiPublicJobsPlanExpiryRouteImport } from './routes/api/public/jobs/plan-expiry'
@@ -134,6 +136,16 @@ const AppChatCompanionIdRoute = AppChatCompanionIdRouteImport.update({
   path: '/chat/$companionId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLiveIndexRoute = AppLiveIndexRouteImport.update({
+  id: '/live/',
+  path: '/live/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLiveSlugRoute = AppLiveSlugRouteImport.update({
+  id: '/live/$slug',
+  path: '/live/$slug',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPersonaPersonaIdRoute = AppPersonaPersonaIdRouteImport.update({
   id: '/persona/$personaId',
   path: '/persona/$personaId',
@@ -198,8 +210,10 @@ export interface FileRoutesByFullPath {
   '/app/admin/evaluation': typeof AppAdminEvaluationRoute
   '/app/admin/payments': typeof AppAdminPaymentsRoute
   '/app/chat/$companionId': typeof AppChatCompanionIdRoute
+  '/app/live/$slug': typeof AppLiveSlugRoute
   '/app/persona/$personaId': typeof AppPersonaPersonaIdRoute
   '/app/start/$slug': typeof AppStartSlugRoute
+  '/app/live/': typeof AppLiveIndexRoute
   '/api/public/jobs/plan-expiry': typeof ApiPublicJobsPlanExpiryRoute
   '/api/public/jobs/reminder-push': typeof ApiPublicJobsReminderPushRoute
   '/app/admin/personas/$personaId': typeof AppAdminPersonasPersonaIdRoute
@@ -226,8 +240,10 @@ export interface FileRoutesByTo {
   '/app/admin/evaluation': typeof AppAdminEvaluationRoute
   '/app/admin/payments': typeof AppAdminPaymentsRoute
   '/app/chat/$companionId': typeof AppChatCompanionIdRoute
+  '/app/live/$slug': typeof AppLiveSlugRoute
   '/app/persona/$personaId': typeof AppPersonaPersonaIdRoute
   '/app/start/$slug': typeof AppStartSlugRoute
+  '/app/live': typeof AppLiveIndexRoute
   '/api/public/jobs/plan-expiry': typeof ApiPublicJobsPlanExpiryRoute
   '/api/public/jobs/reminder-push': typeof ApiPublicJobsReminderPushRoute
   '/app/admin/personas/$personaId': typeof AppAdminPersonasPersonaIdRoute
@@ -256,8 +272,10 @@ export interface FileRoutesById {
   '/app/admin/evaluation': typeof AppAdminEvaluationRoute
   '/app/admin/payments': typeof AppAdminPaymentsRoute
   '/app/chat/$companionId': typeof AppChatCompanionIdRoute
+  '/app/live/$slug': typeof AppLiveSlugRoute
   '/app/persona/$personaId': typeof AppPersonaPersonaIdRoute
   '/app/start/$slug': typeof AppStartSlugRoute
+  '/app/live/': typeof AppLiveIndexRoute
   '/api/public/jobs/plan-expiry': typeof ApiPublicJobsPlanExpiryRoute
   '/api/public/jobs/reminder-push': typeof ApiPublicJobsReminderPushRoute
   '/app/admin/personas/$personaId': typeof AppAdminPersonasPersonaIdRoute
@@ -287,8 +305,10 @@ export interface FileRouteTypes {
     | '/app/admin/evaluation'
     | '/app/admin/payments'
     | '/app/chat/$companionId'
+    | '/app/live/$slug'
     | '/app/persona/$personaId'
     | '/app/start/$slug'
+    | '/app/live/'
     | '/api/public/jobs/plan-expiry'
     | '/api/public/jobs/reminder-push'
     | '/app/admin/personas/$personaId'
@@ -315,8 +335,10 @@ export interface FileRouteTypes {
     | '/app/admin/evaluation'
     | '/app/admin/payments'
     | '/app/chat/$companionId'
+    | '/app/live/$slug'
     | '/app/persona/$personaId'
     | '/app/start/$slug'
+    | '/app/live'
     | '/api/public/jobs/plan-expiry'
     | '/api/public/jobs/reminder-push'
     | '/app/admin/personas/$personaId'
@@ -344,8 +366,10 @@ export interface FileRouteTypes {
     | '/app/admin/evaluation'
     | '/app/admin/payments'
     | '/app/chat/$companionId'
+    | '/app/live/$slug'
     | '/app/persona/$personaId'
     | '/app/start/$slug'
+    | '/app/live/'
     | '/api/public/jobs/plan-expiry'
     | '/api/public/jobs/reminder-push'
     | '/app/admin/personas/$personaId'
@@ -507,6 +531,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChatCompanionIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/live/': {
+      id: '/app/live/'
+      path: '/live'
+      fullPath: '/app/live/'
+      preLoaderRoute: typeof AppLiveIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/live/$slug': {
+      id: '/app/live/$slug'
+      path: '/live/$slug'
+      fullPath: '/app/live/$slug'
+      preLoaderRoute: typeof AppLiveSlugRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/persona/$personaId': {
       id: '/app/persona/$personaId'
       path: '/persona/$personaId'
@@ -575,8 +613,10 @@ interface AppRouteChildren {
   AppAdminEvaluationRoute: typeof AppAdminEvaluationRoute
   AppAdminPaymentsRoute: typeof AppAdminPaymentsRoute
   AppChatCompanionIdRoute: typeof AppChatCompanionIdRoute
+  AppLiveSlugRoute: typeof AppLiveSlugRoute
   AppPersonaPersonaIdRoute: typeof AppPersonaPersonaIdRoute
   AppStartSlugRoute: typeof AppStartSlugRoute
+  AppLiveIndexRoute: typeof AppLiveIndexRoute
   AppAdminPersonasPersonaIdRoute: typeof AppAdminPersonasPersonaIdRoute
   AppAdminPersonasIndexRoute: typeof AppAdminPersonasIndexRoute
 }
@@ -590,8 +630,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminEvaluationRoute: AppAdminEvaluationRoute,
   AppAdminPaymentsRoute: AppAdminPaymentsRoute,
   AppChatCompanionIdRoute: AppChatCompanionIdRoute,
+  AppLiveSlugRoute: AppLiveSlugRoute,
   AppPersonaPersonaIdRoute: AppPersonaPersonaIdRoute,
   AppStartSlugRoute: AppStartSlugRoute,
+  AppLiveIndexRoute: AppLiveIndexRoute,
   AppAdminPersonasPersonaIdRoute: AppAdminPersonasPersonaIdRoute,
   AppAdminPersonasIndexRoute: AppAdminPersonasIndexRoute,
 }

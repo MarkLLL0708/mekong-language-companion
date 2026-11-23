@@ -1,4 +1,6 @@
 # TánGPT
+- [x] Video calls: gesture panel (anti-repeat timing), outfit/scene presets, instant interrupt button; Live rooms with comments, cheers, gift-first batched host replies and injection filter (live room verified signed-in)
+- [ ] Verify gestures/outfits/interrupt in a real published video call — preview cannot open the call relay; visual outfit/scene change depends on Vidu accepting reference switching for this session type
 - [x] Companion chat now runs Gemini 3.5 Flash directly on the saved Google key (verified in the preview chat; 3.1 Pro stays selectable and falls back to Lovable AI while Google returns quota errors).
 - [ ] Integrate official SePay Gateway checkout and authenticated IPN, exact-price checks, atomic fulfillment ledger and admin notification review; deploy for the user's first real-money purchase — merchant credentials are not currently saved.
 - [x] Handle disabled bank-webhook requests as explicit unavailable-endpoint responses instead of application-outage errors; keep all payment processing disabled until configured.

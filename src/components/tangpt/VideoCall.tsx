@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Captions, CaptionsOff, Gift as GiftIcon, Keyboard, LoaderCircle, MessageSquareText, Mic, MicOff, PhoneOff, Send, Video, VideoOff } from "lucide-react";
+import { Captions, CaptionsOff, Gift as GiftIcon, Hand, Keyboard, LoaderCircle, MessageSquareText, Mic, MicOff, PhoneOff, Send, Square, Video, VideoOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LangToggle, useLang } from "./Language";
 import { endVideoCall, recordVideoCallMinute, startVideoCall } from "@/lib/video-call.functions";
@@ -8,6 +8,7 @@ import { CallConversationPacer } from '@/lib/call-conversation';
 import { giftCueText, QUICK_TOPICS, type Gift } from '@/lib/call-gifts';
 import { GiftTray } from './GiftTray';
 import { GiftBurst } from './GiftBurst';
+import { GESTURES, OUTFITS, SCENES, GestureScheduler, gestureCue, lookCue, type Look } from '@/lib/call-stage';
 
 const ALIRTC_SRC = "https://g.alicdn.com/apsara-media-box/imp-web-rtc/7.1.9/aliyun-rtc-sdk.js";
 
@@ -60,6 +61,10 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
   const [draft, setDraft] = useState("");
   const [caption, setCaption] = useState("");
   const [captionsOn, setCaptionsOn] = useState(true);
+  const [stageOpen, setStageOpen] = useState(false);
+  const [stageTab, setStageTab] = useState<"gesture" | "outfit" | "scene">("gesture");
+  const [stageNote, setStageNote] = useState("");
+  const gestureSchedRef = useRef(new GestureScheduler());
   const captionTimerRef = useRef<number | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [trayOpen, setTrayOpen] = useState(false);
@@ -280,6 +285,8 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
         return;
       }
       if (payload?.type === 6) { void finish("remote"); return; }
+      if (payload?.type === 14) { flashNote(t("Nhân vật này chưa hỗ trợ đổi trang phục/bối cảnh trên hình", "This character can't visually change outfit/scene yet")); return; }
+      if (payload?.type === 12) return;
       // Numeric transcription types are documented even when text nesting varies by version.
       if (payload?.type === 9) pacerRef.current?.userActivity(Date.now());
       // Type 10 frames arrive without speech too (e.g. right after conn_init); only frames
@@ -434,6 +441,42 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
     return true;
   }
 
+  function sendSignal(type: number, payload: Record<string, unknown>): boolean {
+    const ws = wsRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+    seqRef.current += 1;
+    ws.send(JSON.stringify({ type, live_id: liveIdRef.current, conn_id: connIdRef.current, seq_id: seqRef.current, payload }));
+    return true;
+  }
+
+  // Type 7 cuts the avatar's current speech instantly (cyber-xiaoya interrupt protocol).
+  function interrupt() {
+    if (sendSignal(7, { audio_interrupted: { live_id: liveIdRef.current } })) {
+      setCaption("");
+      pacerRef.current?.userActivity(Date.now());
+    }
+  }
+
+  function flashNote(text: string) {
+    setStageNote(text);
+    window.setTimeout(() => setStageNote(""), 2500);
+  }
+
+  function playGesture(id: string) {
+    const g = GESTURES.find((x) => x.id === id);
+    if (!g) return;
+    const wait = gestureSchedRef.current.waitMs(id, Date.now());
+    if (wait > 0) { flashNote(t(`Chờ ${Math.ceil(wait / 1000)} giây nữa nha`, `Wait ${Math.ceil(wait / 1000)}s`)); return; }
+    gestureSchedRef.current.tryFire(id, Date.now());
+    if (pushToAvatar(gestureCue(g))) transcriptRef.current.push(`(${companionName}: ${g.label[0]})`);
+  }
+
+  function applyLook(kind: "outfit" | "scene", look: Look) {
+    // Reference-image switch (type 11); the spoken cue keeps the moment natural either way.
+    sendSignal(11, { prompt_operation: { operation: "set", target: kind, prompt: look.prompt } });
+    if (pushToAvatar(lookCue(kind, look))) flashNote(t(`${look.emoji} Đã gửi: ${look.label[0]}`, `${look.emoji} Sent: ${look.label[1]}`));
+  }
+
   function sendText(event: React.FormEvent) {
     event.preventDefault();
     const content = draft.trim();
@@ -574,6 +617,19 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
           <Button type="submit" variant="gradient" size="icon" disabled={!draft.trim()} aria-label={t("Gửi", "Send")}><Send /></Button>
         </form>}
 
+        {stageOpen && !trayOpen && <div className="call-stage" role="group" aria-label={t("Sân khấu", "Stage")}>
+          <div className="call-stage-tabs">
+            {([["gesture", "Cử chỉ", "Gestures"], ["outfit", "Trang phục", "Outfits"], ["scene", "Bối cảnh", "Scenes"]] as const).map(([id, vi, en]) =>
+              <button key={id} type="button" className={stageTab === id ? "active" : ""} onClick={() => setStageTab(id)}>{t(vi, en)}</button>)}
+          </div>
+          <div className="call-topics">
+            {stageTab === "gesture" && GESTURES.map((g) => <button key={g.id} type="button" className="call-topic" onClick={() => playGesture(g.id)}>{g.emoji} {t(...g.label)}</button>)}
+            {stageTab === "outfit" && OUTFITS.map((o) => <button key={o.id} type="button" className="call-topic" onClick={() => applyLook("outfit", o)}>{o.emoji} {t(...o.label)}</button>)}
+            {stageTab === "scene" && SCENES.map((o) => <button key={o.id} type="button" className="call-topic" onClick={() => applyLook("scene", o)}>{o.emoji} {t(...o.label)}</button>)}
+          </div>
+          {stageNote && <p className="call-stage-note" aria-live="polite">{stageNote}</p>}
+        </div>}
+
         {trayOpen && <GiftTray companionId={companionId} personaGender={personaGender} onSent={onGiftSent} onClose={() => setTrayOpen(false)} />}
       </div>}
 
@@ -586,6 +642,12 @@ export function VideoCall({ companionId, companionName, personaGender = "female"
         </Button>
         <Button variant="ghost" size="icon" className="call-btn call-btn-gift" disabled={phase !== "connected"} onClick={() => setTrayOpen((open) => !open)} aria-pressed={trayOpen} aria-label={t("Tặng quà", "Send a gift")}>
           <GiftIcon />
+        </Button>
+        <Button variant="ghost" size="icon" className="call-btn" disabled={phase !== "connected"} onClick={() => { setStageOpen((on) => !on); setTrayOpen(false); }} aria-pressed={stageOpen} aria-label={t("Cử chỉ, trang phục, bối cảnh", "Gestures, outfits, scenes")}>
+          <Hand />
+        </Button>
+        <Button variant="ghost" size="icon" className="call-btn" disabled={phase !== "connected"} onClick={interrupt} aria-label={t("Ngắt lời", "Interrupt")} title={t("Ngắt lời", "Interrupt")}>
+          <Square />
         </Button>
         <Button variant="ghost" size="icon" className="call-btn" disabled={phase !== "connected"} onClick={() => { setTyping((on) => !on); setTrayOpen(false); }} aria-pressed={typing} aria-label={t("Nhắn tin", "Type a message")}>
           <Keyboard />

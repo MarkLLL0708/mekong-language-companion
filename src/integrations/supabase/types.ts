@@ -613,6 +613,57 @@ export type Database = {
         }
         Relationships: []
       }
+      live_room_messages: {
+        Row: {
+          content: string
+          created_at: string
+          display_name: string
+          gift_emoji: string
+          id: string
+          kind: string
+          persona_slug: string
+          processed: boolean
+          user_id: string | null
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          display_name?: string
+          gift_emoji?: string
+          id?: string
+          kind?: string
+          persona_slug: string
+          processed?: boolean
+          user_id?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          display_name?: string
+          gift_emoji?: string
+          id?: string
+          kind?: string
+          persona_slug?: string
+          processed?: boolean
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      live_room_state: {
+        Row: {
+          last_host_at: string
+          persona_slug: string
+        }
+        Insert: {
+          last_host_at?: string
+          persona_slug: string
+        }
+        Update: {
+          last_host_at?: string
+          persona_slug?: string
+        }
+        Relationships: []
+      }
       payment_claims: {
         Row: {
           amount_vnd: number
