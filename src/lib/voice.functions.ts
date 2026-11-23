@@ -65,8 +65,8 @@ function personaProfile(slug: string | null, gender: PersonaGender, region: Regi
   const voice = voiceFor(slug, gender, region);
   return {
     id: slug ? `persona-${slug}` : `regional-${gender}-${region}`,
-    provider: "gemini",
-    voice_id: geminiVoice(slug, gender),
+    provider: ACTIVE_VOICE_PROVIDERS[0] === "cartesia" ? "cartesia" : "gemini",
+    voice_id: ACTIVE_VOICE_PROVIDERS[0] === "cartesia" ? voice.voice_id : geminiVoice(slug, gender),
     persona_gender: gender,
     region: voice.accent,
     age_vibe: ageVibe,
