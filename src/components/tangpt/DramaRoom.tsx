@@ -175,11 +175,11 @@ export function DramaRoom() {
     setCrasher(c);
     const victim = cast[Math.floor(Math.random() * cast.length)]!;
     const secrets: [string, string][] = c ? [
-      [`${c.name} và ${victim.name} đang lén lút qua lại sau lưng mọi người`, `${c.name} and ${victim.name} are secretly seeing each other`],
-      [`${victim.name} từng hứa cưới ${c.name} năm ngoái`, `${victim.name} promised to marry ${c.name} last year`],
-      [`${c.name} có ảnh ${victim.name} đi Đà Lạt với người khác tuần trước`, `${c.name} has photos of ${victim.name} in Da Lat with someone else last week`],
-      [`${victim.name} vẫn nợ ${c.name} 5 triệu và tiền một chiếc iPhone`, `${victim.name} still owes ${c.name} money for an iPhone`],
-      [`${c.name} là người yêu cũ ${victim.name} giấu kín 2 năm`, `${c.name} is the ex ${victim.name} hid for two years`],
+      [`${victim.name} vừa nói với bạn là độc thân, nhưng tối qua còn nhắn ${c.name} xin gặp`, `${victim.name} told YOU he's single, but was begging ${c.name} to meet up last night`],
+      [`${victim.name} gửi cho ${c.name} y chang đoạn tin nhắn ngọt ngào vừa gửi bạn`, `${victim.name} sent ${c.name} the exact same sweet paragraph he just sent YOU`],
+      [`${victim.name} hủy hẹn với bạn tuần trước để đi Đà Lạt với ${c.name}`, `${victim.name} cancelled on YOU last week to go to Da Lat with ${c.name}`],
+      [`${victim.name} cá cược với ${c.name} là sẽ "cưa đổ" bạn trong 1 tuần`, `${victim.name} bet ${c.name} he could win YOU over in one week`],
+      [`${c.name} là người yêu cũ mà ${victim.name} giấu bạn, và hai người vẫn chưa dứt`, `${c.name} is the ex ${victim.name} hid from YOU — and they never really ended it`],
     ] : [];
     const pickS = secrets[Math.floor(Math.random() * secrets.length)];
     setSecret(pickS ? t(pickS[0], pickS[1]) : "");

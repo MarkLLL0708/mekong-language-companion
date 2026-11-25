@@ -9,17 +9,17 @@ export const CRASH_HEAT = 70;
 export const MAX_ROUNDS = 8;
 
 export const PRESET_TOPICS = [
-  { id: "movie", vi: "Ai được đưa em đi xem phim tối nay?", en: "Who gets to take me to the movies tonight?" },
-  { id: "dalat", vi: "Ai được đi Đà Lạt cuối tuần với em?", en: "Who gets the Da Lat weekend trip with me?" },
-  { id: "birthday", vi: "Ai quên sinh nhật em năm ngoái?", en: "Who forgot my birthday last year?" },
-  { id: "phone", vi: "Ai đang giấu điện thoại thứ hai?", en: "Who is hiding a second phone?" },
+  { id: "date", vi: "Ai xứng đáng đưa em đi chơi tối nay — và ai bị đá ngay tại chỗ?", en: "Who earns the right to take YOU out tonight — and who gets dumped on the spot?" },
+  { id: "phone", vi: "Ai đang giấu em một chiếc điện thoại thứ hai đầy app hẹn hò?", en: "Which one is hiding a second phone full of dating apps from YOU?" },
+  { id: "real", vi: "Ai chỉ thả thính em cho vui, ai mới thật lòng?", en: "Who's just love-bombing YOU for fun, and who actually has real feelings?" },
+  { id: "birthday", vi: "Ai đã quên sinh nhật em mà còn chối?", en: "Who forgot YOUR birthday and is still denying it?" },
 ] as const;
 
 export const PRESET_RUMORS = [
-  { id: "gfs", vi: "Nghe nói có người đang quen 3 cô cùng lúc 👀", en: "Rumor: someone is dating 3 girls at once 👀" },
-  { id: "ex", vi: "Có người vẫn nhắn tin cho người yêu cũ lúc 2h sáng", en: "Someone still texts their ex at 2 AM" },
-  { id: "money", vi: "Có người mượn tiền rồi lặn mất tăm", en: "Someone borrowed money and ghosted" },
-  { id: "fake", vi: "Có người khoe xe sang nhưng là xe thuê", en: "Someone flexes a rented luxury car" },
+  { id: "gfs", vi: "Nói em là duy nhất, nhưng nghe đồn đang thả thính 3 cô khác sau lưng em 👀", en: "He swears YOU are the only one, but rumor says he's texting 3 other girls behind your back 👀" },
+  { id: "ex", vi: "Hứa chỉ có em, nhưng hôm qua bị bắt gặp đi với người yêu cũ", en: "Promised YOU he's all yours, but was spotted with his ex yesterday" },
+  { id: "car", vi: "Khoe sẽ đón em bằng xe sang, nhưng xe thuê và thẻ vừa bị từ chối", en: "Promised to pick YOU up in a luxury car — it's rented and his card just bounced" },
+  { id: "copy", vi: "Đoạn tin nhắn ngọt ngào gửi em được copy y chang gửi người khác", en: "The sweet paragraph he sent YOU was copy-pasted to someone else" },
 ] as const;
 
 export const ACTION_CARDS = [

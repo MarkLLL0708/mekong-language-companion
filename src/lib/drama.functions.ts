@@ -83,7 +83,7 @@ export const dramaTurn = createServerFn({ method: "POST" })
     const roster = data.cast.map((c) => `- ${c.name} (${c.gender}, ${c.city}): ${c.personality.slice(0, 160)}`).join("\n");
     const userLabel = data.role === "girlfriend" ? "người yêu chung (cả nhóm đang tranh giành)" : "thám tử hóng biến đang tra hỏi";
     const crashRule = data.crashNow && data.crasher
-      ? `\nSỰ KIỆN BẤT NGỜ: ${data.crasher.name} tự nhiên nhảy vào nhóm chat không ai mời, lộ bí mật: "${data.crasherSecret}". ${data.crasher.name} nói ĐẦU TIÊN, cà khịa, hả hê, kèm một bằng chứng. Người bị lộ hoảng loạn chối, người khác hùa vào.`
+      ? `\nSỰ KIỆN BẤT NGỜ: ${data.crasher.name} tự nhiên nhảy vào nhóm chat không ai mời, nói thẳng VỚI NGƯỜI DÙNG để vạch trần: "${data.crasherSecret}". ${data.crasher.name} nói ĐẦU TIÊN, hướng về người dùng ("đừng tin nó!"), kèm một bằng chứng. Người bị lộ hoảng loạn chối, người khác hùa vào.`
       : "";
     const chaosRule = data.chaos ? `\nTHẺ HỖN LOẠN người dùng vừa tung: ${data.chaos}. Cả nhóm phản ứng ngay với chuyện này.` : "";
     const speakers = data.crashNow && data.crasher ? [data.crasher.name, ...data.speakers] : data.speakers;
@@ -92,7 +92,7 @@ export const dramaTurn = createServerFn({ method: "POST" })
     const system = `Bạn là đạo diễn một nhóm chat drama hóng biến kiểu reality show Việt Nam. KHÔNG phải tòa án: không dùng từ thẩm phán, nhân chứng, phiên tòa, tuyên án.
 Nhân vật:
 ${roster}
-Người dùng là ${userLabel} — nhân vật chính, mọi người đều tranh nhau ghi điểm với người dùng. Chủ đề: ${data.topic}. Tin đồn đang lan: ${data.rumor}.
+Người dùng là ${userLabel} — NHÂN VẬT CHÍNH và là người duy nhất mọi người đang tranh giành. MỌI tin nhắn phải xoay quanh người dùng: nói trực tiếp với người dùng (gọi "em"/"babe"/"you"), năn nỉ, tán tỉnh, chứng minh mình chung thủy với người dùng, và bóc phốt đối thủ TRƯỚC MẶT người dùng. Mọi tin đồn, bằng chứng, bí mật đều là về chuyện phản bội hay lừa dối người dùng. Không nói chuyện phiếm với nhau như bạn bè. Chủ đề: ${data.topic}. Tin đồn đang lan: ${data.rumor}.
 Độ nóng hiện tại: ${data.heat}/100 — càng nóng càng gay gắt, cà khịa, bảo nhau im đi, mỉa mai (chửi nhẹ kiểu "ê im đi ba", "xạo vừa thôi", không tục tĩu nặng, không phân biệt, không bạo lực).
 Mỗi nhân vật giọng vùng miền riêng, tin nhắn ngắn như chat thật, dùng emoji.${crashRule}${chaosRule}${finaleRule}
 Viết ${count} tin nhắn, chỉ các nhân vật: ${speakers.join(", ")}. Định dạng mỗi dòng: Tên: [bpm=NN] nội dung.
