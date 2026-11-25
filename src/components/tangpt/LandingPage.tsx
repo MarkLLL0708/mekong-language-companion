@@ -57,6 +57,12 @@ const dramaScript: { name: string; text: [string, string]; sys?: boolean }[] = [
   { name: "Vy", text: ["Trời ơi hay quá, em mua bỏng ngô ngồi xem 🍿", "Oh this is good, I'm getting popcorn 🍿"] },
 ];
 const dramaHeat = [18, 26, 41, 48, 62, 74, 85, 90, 96];
+type DramaLine = { name: string; text: [string, string]; sys?: boolean };
+const pokeOptions: { label: [string, string]; line: DramaLine }[] = [
+  { label: ["💣 Tung bằng chứng", "💣 Drop receipts"], line: { name: "Hoàng", text: ["Khoan… cái ảnh đó cắt ghép mà!! 😰", "Wait… that photo is edited!! 😰"] } },
+  { label: ["🚩 Red flag", "🚩 Red flag"], line: { name: "Vy", text: ["Thấy chưa, cả bạn cũng thấy red flag 🚩", "See? Even you see the red flag 🚩"] } },
+  { label: ["🍿 Hóng tiếp", "🍿 Keep going"], line: { name: "", sys: true, text: ["🍿 Bạn đã thả bỏng ngô — cả phòng nóng hơn", "🍿 You threw popcorn — the room heats up"] } },
+];
 
 export function LandingPage() {
   const [demo, setDemo] = useState(0);
@@ -71,12 +77,15 @@ export function LandingPage() {
   const [dock, setDock] = useState(false);
   const [dramaStep, setDramaStep] = useState(1);
   const dramaFeed = useRef<HTMLDivElement>(null);
+  const [pokes, setPokes] = useState<DramaLine[]>([]);
+  const [pops, setPops] = useState<number[]>([]);
+  const poke = (o: (typeof pokeOptions)[number]) => { setPokes((p) => [...p.slice(-3), o.line]); const id = Date.now(); setPops((p) => [...p, id]); window.setTimeout(() => setPops((p) => p.filter((x) => x !== id)), 1600); };
   useEffect(() => { const onScroll = () => { const nearEnd = window.innerHeight + window.scrollY > document.body.scrollHeight - 500; setDock(window.scrollY > 700 && !nearEnd); }; onScroll(); window.addEventListener("scroll", onScroll, { passive: true }); return () => window.removeEventListener("scroll", onScroll); }, []);
   const callee = lineup[caller] ?? lineup[0]!;
   const shown = lineup.filter((p) => gender === "all" || p.gender === gender);
   useEffect(() => { const id = window.setInterval(() => setDemo((value) => (value + 1) % demos.length), 3000); return () => window.clearInterval(id); }, []);
-  useEffect(() => { const id = window.setInterval(() => setDramaStep((s) => (s >= dramaScript.length + 2 ? 1 : s + 1)), 1700); return () => window.clearInterval(id); }, []);
-  useEffect(() => { dramaFeed.current?.scrollTo({ top: dramaFeed.current.scrollHeight, behavior: "smooth" }); }, [dramaStep]);
+  useEffect(() => { const id = window.setInterval(() => setDramaStep((s) => { if (s >= dramaScript.length + 2) { setPokes([]); return 1; } return s + 1; }), 1700); return () => window.clearInterval(id); }, []);
+  useEffect(() => { dramaFeed.current?.scrollTo({ top: dramaFeed.current.scrollHeight, behavior: "smooth" }); }, [dramaStep, pokes]);
   useEffect(() => { setOnboarded(window.localStorage.getItem("tangpt-onboarded") === "1"); }, []);
   const current = demos[demo] ?? demos[0]!;
   useEffect(() => { setRegion(current.key); }, [current, setRegion]);
@@ -107,31 +116,38 @@ export function LandingPage() {
     <section id="lineup" className="lineup-band"><div className="lineup-head"><div className="section-heading"><span>{t("ĐANG ONLINE", "ONLINE NOW")}</span><h2>{t("Hôm nay bạn muốn nhắn ai?", "Who are you texting tonight?")}</h2></div><div className="lineup-filter" role="tablist">{([["all", t("Tất cả", "All")], ["her", t("Nữ", "Her")], ["him", t("Nam", "Him")]] as const).map(([key, label]) => <button type="button" role="tab" aria-selected={gender === key} key={key} className={gender === key ? "active" : ""} onClick={() => setGender(key)}>{label}</button>)}</div></div>
       <div className="lineup-rail">{shown.map((p) => <div key={p.name} className="lineup-card"><Link to="/app/start/$slug" params={{ slug: p.slug }} className="lineup-hit" aria-label={t(`Nhắn tin với ${p.name}`, `Text ${p.name}`)} /><img src={p.photo} alt={p.name} loading="lazy" /><b className="ai-badge lineup-ai">AI</b><span className="lineup-live"><i />{t("Online", "Online")}</span><div className="lineup-info"><strong>{p.name}, {p.age}</strong><small><MapPin /> {t(p.city[0], p.city[1])}</small><q>{t(p.quote[0], p.quote[1])}</q><span className="lineup-tags"><span className="lineup-dialect">{t(dialects[p.slug]?.[0] ?? "", dialects[p.slug]?.[1] ?? "")}</span><span className="lineup-vibe">{t(vibes[p.slug]?.[0] ?? "", vibes[p.slug]?.[1] ?? "")}</span></span><div className="lineup-actions"><Link to="/app/start/$slug" params={{ slug: p.slug }}><MessageCircle /> {t("Nhắn tin", "Text")}</Link><Link to="/app/start/$slug" params={{ slug: p.slug }} search={{ call: true }}><Video /> {t("Gọi", "Call")}</Link></div></div></div>)}<Link to="/intimate" className="lineup-card lineup-vip"><img src={teaser2.url} alt="" loading="lazy" /><span className="lineup-live"><Lock />{t("Riêng tư", "Private")}</span><div className="lineup-info"><strong>{t("Chế độ Thân mật", "Intimate mode")}</strong><q>{t("Ảnh bí mật, trò chuyện không giới hạn, cô ấy nhớ mọi thứ.", "Secret photos, unlimited chat, and they remember everything.")}</q><span className="lineup-cta">{t("Khám phá", "Discover")} <ArrowRight /></span></div></Link></div>
       <p className="ai-disclosure"><Bot /> {t("Tất cả nhân vật đều là AI, không phải người thật.", "Every character is AI — never a real person.")}</p></section>
-    <section className="drama-band">
+    <section className="drama-band" aria-labelledby="drama-title">
+      <div className="drama-glow" aria-hidden="true" />
       <div className="drama-copy">
-        <div className="section-heading"><span>{t("PHÒNG HÓNG BIẾN", "DRAMA ROOM")}</span><h2>{t("4 người. 1 chủ đề. 8 phút hỗn loạn.", "4 people. 1 topic. 8 minutes of chaos.")}</h2></div>
-        <p className="lead">{t("Kéo 2–5 người vào một nhóm chat, ném vào một tin đồn, rồi xem họ cãi nhau giành bạn. Chen vào, tung bằng chứng, chọn phe — và coi chừng có người lạ nhảy vào giữa chừng.", "Pull 2–5 of them into one group chat, throw in a rumor, and watch them fight over you. Butt in, drop receipts, pick a side — and watch out for someone uninvited crashing in.")}</p>
-        <div className="drama-cast">{lineup.slice(0, 5).map((p) => <img key={p.slug} src={p.photo} alt="" title={p.name} />)}<span>{t("Linh, Vy, Hoàng… +2 người nữa", "Linh, Vy, Hoàng… +2 more")}</span></div>
-        <Button asChild variant="gradient" size="lg" className="w-fit"><Link to={dramaTarget}><Flame aria-hidden /> {t("Vào phòng drama", "Enter the drama room")} <ArrowRight /></Link></Button>
+        <span className="drama-live"><i />{t("ĐANG CĂNG · 1.420 người đang hóng", "LIVE NOW · 1,420 people watching")}</span>
+        <h2 id="drama-title" className="drama-title">{t("Họ đang ", "They're ")}<em>{t("cãi nhau", "fighting")}</em>{t(" vì bạn.", " over you.")}</h2>
+        <p className="lead">{t("Kéo 2–5 người vào một nhóm chat, ném vào một tin đồn — rồi chen vào, tung bằng chứng, chọn phe. Coi chừng có người lạ nhảy vào giữa chừng.", "Pull 2–5 of them into one group chat, throw in a rumor — then butt in, drop receipts, pick a side. Watch out for someone crashing in.")}</p>
+        <div className="drama-duel" aria-hidden="true">
+          <div className="duel-side"><img src={lineup[2]!.photo} alt="" /><b>Vy</b><small>{t("🔥 Bắt quả tang", "🔥 Caught him")}</small></div>
+          <div className="duel-vs"><span>VS</span><em>🔥 {dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}%</em></div>
+          <div className="duel-side"><img src={lineup[3]!.photo} alt="" /><b>Hoàng</b><small>{t("😅 Đang chối", "😅 Denying")}</small></div>
+        </div>
+        <Button asChild variant="gradient" size="lg" className="drama-cta"><Link to={dramaTarget}><Flame aria-hidden /> {t("Vào hóng ngay", "Jump into the drama")} <ArrowRight /></Link></Button>
+        <p className="drama-assure">{t("Miễn phí · Chọn 2–5 nhân vật · Mỗi trận một cái kết khác", "Free · Pick 2–5 characters · Every round ends differently")}</p>
         <p className="ai-disclosure"><Bot /> {t("Phòng drama là trò chơi với nhân vật AI. Mọi lời qua tiếng lại đều do AI tạo ra.", "The drama room is a game with AI characters. Every line is AI-generated.")}</p>
       </div>
-      <div className="drama-stage" aria-hidden="true">
-        <div className="drama-mock">
+      <div className="drama-stage">
+        <div className="drama-danmaku" aria-hidden="true">{[t("🍿 hóng quá", "🍿 so good"), t("🤣 toang rồi Hoàng", "🤣 he's done"), t("🔥 Vy đỉnh", "🔥 go Vy"), t("👀 Linh là ai?", "👀 who's Linh?")].map((d, i) => <span key={i} style={{ animationDelay: `${i * 1.3}s`, top: `${18 + i * 18}%` }}>{d}</span>)}</div>
+        {pops.map((x) => <span key={x} className="drama-pop" aria-hidden="true">🍿</span>)}
+        <div className={`drama-mock ${dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0 > 70 ? "hot" : ""}`}>
           <div className="drama-mock-top">
-            <span className="drama-mock-title">{t("Group chat", "Group chat")}</span>
-            <span className="drama-heat" role="meter" aria-valuenow={dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={t("Độ nóng", "Drama heat")}>
-              <i style={{ width: `${dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}%` }} /><em>🔥 {dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}</em>
-            </span>
+            <span className="drama-mock-title">{t("Nhóm: Ai đi xem phim?", "Group: Who's going to the movie?")}</span>
+            <span className="drama-heat" role="meter" aria-valuenow={dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={t("Độ nóng", "Drama heat")}><i style={{ width: `${dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}%` }} /><em>🔥 {dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}</em></span>
           </div>
-          <div className="drama-mock-feed" ref={dramaFeed}>
-            {dramaScript.slice(0, dramaStep).map((l, i) => l.sys
-              ? <div key={i} className="drama-mock-sys">{l.text[0]}</div>
+          <div className="drama-mock-feed" ref={dramaFeed} aria-hidden="true">
+            {[...dramaScript.slice(0, dramaStep), ...pokes].map((l, i) => l.sys
+              ? <div key={i} className="drama-mock-sys">{t(l.text[0], l.text[1])}</div>
               : <div key={i} className={`drama-mock-msg ${l.name === "Hoàng" ? "him" : "her"}`}>
                 <img src={lineup.find((p) => p.name === l.name)?.photo ?? ""} alt="" />
                 <div><strong>{l.name}</strong><p>{t(l.text[0], l.text[1])}</p></div>
               </div>)}
           </div>
-          <div className="drama-mock-cards"><span>🚩 {t("Red flag", "Red flag")}</span><span>🔥 {t("Bóc phốt", "Show receipts")}</span><span>💘 {t("Chọn ai", "Pick one")}</span></div>
+          <div className="drama-mock-cards">{pokeOptions.map((o) => <button type="button" key={o.label[1]} onClick={() => poke(o)}>{t(o.label[0], o.label[1])}</button>)}</div>
         </div>
       </div>
     </section>
