@@ -40,17 +40,22 @@ export function nextHeat(heat: number, actionId?: ActionId | null, typed = false
   return Math.max(0, Math.min(100, heat + bump));
 }
 
-/** A hidden crasher joins once heat crosses the threshold, only once per room. */
-export function shouldCrash(heat: number, crashed: boolean, hasCrasher: boolean) {
-  return hasCrasher && !crashed && heat >= CRASH_HEAT;
+/** A hidden crasher bursts in once per room: guaranteed at high heat, otherwise a random surprise from round 2 on (by round 4 at the latest). */
+export function shouldCrash(heat: number, crashed: boolean, hasCrasher: boolean, round = 0, rand: () => number = Math.random) {
+  if (!hasCrasher || crashed) return false;
+  if (heat >= CRASH_HEAT || round >= 4) return true;
+  return round >= 2 && rand() < 0.45;
 }
 
 /** Director picks who speaks next: the accused/called-out first, then the hottest rival; never strict round-robin. */
 export function pickSpeakers(cast: string[], lastSpeakers: string[], target?: string | null, rand: () => number = Math.random) {
   if (!cast.length) return [];
-  const first = target && cast.includes(target) ? target : cast.filter((c) => !lastSpeakers.includes(c))[0] ?? cast[0]!;
+  const fresh = cast.filter((c) => !lastSpeakers.includes(c));
+  // Sometimes the last speaker double-texts or cuts back in, so turns never feel round-robin.
+  const pool = rand() < 0.3 ? cast : fresh.length ? fresh : cast;
+  const first = target && cast.includes(target) ? target : pool[Math.floor(rand() * pool.length)] ?? cast[0]!;
   const others = cast.filter((c) => c !== first);
-  const count = Math.min(others.length, cast.length >= 4 ? 2 : 1);
+  const count = Math.min(others.length, Math.floor(rand() * (cast.length >= 4 ? 3 : 2)) + (rand() < 0.5 ? 1 : 0));
   const shuffled = [...others].sort(() => rand() - 0.5);
   return [first, ...shuffled.slice(0, count)];
 }

@@ -79,6 +79,12 @@ export function DramaRoom() {
   const [role, setRole] = useState<DramaRole>("girlfriend");
   const [topic, setTopic] = useState<string>(PRESET_TOPICS[0].vi);
   const [rumor, setRumor] = useState<string>(PRESET_RUMORS[0].vi);
+  // Keep preset topic/rumor in the selected language when the user switches.
+  useEffect(() => {
+    const tp = PRESET_TOPICS.find((p) => p.vi === topic || p.en === topic); if (tp) setTopic(tp[lang]);
+    const rm = PRESET_RUMORS.find((p) => p.vi === rumor || p.en === rumor); if (rm) setRumor(rm[lang]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
   const [lines, setLines] = useState<Line[]>([]);
   const [heat, setHeat] = useState(10);
   const [round, setRound] = useState(0);
@@ -128,7 +134,7 @@ export function DramaRoom() {
     if (move) setLines((l) => [...l, { id: ++seq, speaker: t("Bạn", "You"), text: move, me: true }]);
     const isStar = opts.free === false ? false : star;
     const newHeat = finale ? heat : Math.min(100, nextHeat(heat, actionId, !actionId && !!move) + (opts.chaosHeat ?? 0));
-    const crashNow = isStar && !finale && shouldCrash(newHeat, crashed, !!crasher);
+    const crashNow = !finale && shouldCrash(newHeat, crashed, !!crasher, round);
     if (crashNow && crasher) {
       setLines((l) => [...l, { id: ++seq, speaker: "", text: t(`🔔 ${crasher.name} vừa vào nhóm chat mà không ai mời…`, `🔔 ${crasher.name} joined the chat uninvited…`), system: true }]);
       setShake(true); setTimeout(() => setShake(false), 600); burst("😱", 10);
@@ -168,7 +174,15 @@ export function DramaRoom() {
     const c = pickCrasher(people.map(toMember), cast.map(toMember));
     setCrasher(c);
     const victim = cast[Math.floor(Math.random() * cast.length)]!;
-    setSecret(c ? t(`${c.name} và ${victim.name} đang lén lút qua lại sau lưng mọi người`, `${c.name} and ${victim.name} are secretly seeing each other`) : "");
+    const secrets: [string, string][] = c ? [
+      [`${c.name} và ${victim.name} đang lén lút qua lại sau lưng mọi người`, `${c.name} and ${victim.name} are secretly seeing each other`],
+      [`${victim.name} từng hứa cưới ${c.name} năm ngoái`, `${victim.name} promised to marry ${c.name} last year`],
+      [`${c.name} có ảnh ${victim.name} đi Đà Lạt với người khác tuần trước`, `${c.name} has photos of ${victim.name} in Da Lat with someone else last week`],
+      [`${victim.name} vẫn nợ ${c.name} 5 triệu và tiền một chiếc iPhone`, `${victim.name} still owes ${c.name} money for an iPhone`],
+      [`${c.name} là người yêu cũ ${victim.name} giấu kín 2 năm`, `${c.name} is the ex ${victim.name} hid for two years`],
+    ] : [];
+    const pickS = secrets[Math.floor(Math.random() * secrets.length)];
+    setSecret(pickS ? t(pickS[0], pickS[1]) : "");
     setLines([]); setHeat(10); setRound(0); setCrashed(false); setEnding(""); setPoll(null); setPolled(false); setChaosUsed([]); setPublished(false); setPaywall(false);
     try {
       const room = await startRoom({ data: { topic, cast: cast.map((p) => p.name) } });

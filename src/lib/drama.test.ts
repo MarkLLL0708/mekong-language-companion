@@ -4,7 +4,10 @@ import { CRASH_HEAT, MAX_CAST, nextHeat, parseLines, pickCrasher, pickSpeakers, 
 describe("drama engine", () => {
   it("allows up to 5 characters", () => expect(MAX_CAST).toBe(5));
   it("crasher joins only once heat reaches the threshold", () => {
-    expect(shouldCrash(CRASH_HEAT - 1, false, true)).toBe(false);
+    expect(shouldCrash(CRASH_HEAT - 1, false, true, 0)).toBe(false);
+    expect(shouldCrash(20, false, true, 1, () => 0)).toBe(false);
+    expect(shouldCrash(20, false, true, 2, () => 0.1)).toBe(true);
+    expect(shouldCrash(20, false, true, 4, () => 0.99)).toBe(true);
     expect(shouldCrash(CRASH_HEAT, false, true)).toBe(true);
     expect(shouldCrash(90, true, true)).toBe(false);
   });
