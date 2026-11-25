@@ -1056,3 +1056,54 @@ input,textarea,select{font-size:16px;max-width:100%}
 @media(max-width:900px){.drama-band{padding:64px 18px;margin:24px 0}.drama-cta{width:100%}}
 @media(max-width:520px){.duel-side img{width:52px;height:52px}.drama-mock-feed{height:250px}}
 @media (prefers-reduced-motion:reduce){.drama-glow,.drama-live i,.duel-vs span,.drama-cta,.drama-danmaku span,.drama-pop,.drama-mock.hot .drama-heat i{animation:none}.drama-danmaku{display:none}}
+
+/* Drama Room 2026 game layer — progressive disclosure: each element appears only at its dramatic beat */
+.drama-room{position:relative}
+.drama-tabs,.drama-tray-tabs{display:flex;gap:6px;padding:4px;border-radius:999px;background:var(--muted);width:fit-content}
+.drama-tabs button,.drama-tray-tabs button{min-height:44px;padding:0 16px;border-radius:999px;font-weight:700;font-size:.9rem;display:inline-flex;align-items:center;gap:6px;color:var(--muted-foreground)}
+.drama-tray-tabs button{min-height:36px;font-size:.8rem;padding:0 12px}
+.drama-tabs button[aria-selected=true],.drama-tray-tabs button[aria-selected=true]{background:var(--card);color:var(--foreground);box-shadow:0 1px 4px color-mix(in oklab,var(--foreground) 15%,transparent)}
+.drama-tabs svg{width:16px;height:16px}
+.drama-tray-tabs small{background:var(--primary);color:var(--primary-foreground);border-radius:999px;padding:0 6px;font-size:.7rem}
+.drama-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;padding:0;margin:4px 0}
+.drama-steps li{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:.78rem;font-weight:600;padding:10px 6px;border-radius:16px;background:var(--card);border:1px solid var(--border)}
+.drama-steps b{width:26px;height:26px;border-radius:999px;display:grid;place-items:center;background:var(--primary);color:var(--primary-foreground)}
+.drama-plan{font-size:.82rem;line-height:1.45;color:var(--muted-foreground);padding:10px 12px;border-radius:14px;border:1px dashed var(--border)}
+.drama-badge{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--muted);white-space:nowrap}
+.drama-badge.star{background:var(--primary);color:var(--primary-foreground)}.drama-badge svg{width:14px;height:14px}
+.drama-bpm{display:inline-flex;align-items:center;gap:3px;margin-left:8px;font-size:.7rem;font-weight:700;color:var(--muted-foreground)}
+.drama-bpm svg{width:12px;height:12px;animation:drama-beat 1s ease-in-out infinite}
+.drama-bpm.nervous{color:var(--primary)}.drama-bpm.lying{color:var(--destructive)}.drama-bpm.lying svg{animation-duration:.4s}
+@keyframes drama-beat{0%,100%{transform:scale(1)}30%{transform:scale(1.3)}}
+.drama-stamp{display:inline-block;margin:2px 0;padding:1px 8px;border:2px solid var(--destructive);color:var(--destructive);font-weight:900;font-size:.72rem;letter-spacing:.12em;transform:rotate(-4deg);border-radius:4px;animation:drama-stamp .35s ease-out}
+@keyframes drama-stamp{from{transform:scale(2.2) rotate(-12deg);opacity:0}to{transform:scale(1) rotate(-4deg);opacity:1}}
+.drama-evidence{display:flex;flex-direction:column;gap:4px;text-align:left;margin-top:6px;padding:10px 12px;border-radius:14px;border:1px solid var(--border);background:var(--muted);min-height:44px;max-width:260px}
+.drama-evidence-kind{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.drama-evidence-body{font-size:.85rem;transition:filter .3s}.drama-evidence-body.blurred{filter:blur(5px);user-select:none}
+.drama-evidence small{font-size:.7rem;color:var(--muted-foreground)}
+.drama-burn{display:inline-flex;align-items:center;gap:8px;margin-top:6px;min-height:44px;padding:0 14px 0 10px;border-radius:999px;background:var(--primary);color:var(--primary-foreground);font-weight:700}
+.drama-burn svg{width:16px;height:16px}.drama-burn small{font-size:.75rem}
+.drama-burn-wave{width:44px;height:14px;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 5px);mask-image:linear-gradient(0deg,transparent 0,#000 30%,#000 70%,transparent 100%);opacity:.8}
+.drama-poll{position:absolute;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:5;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--primary);box-shadow:0 12px 30px -12px color-mix(in oklab,var(--primary) 50%,transparent);animation:drama-up .3s ease-out;overflow:hidden}
+.drama-poll p{font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.drama-poll p button{margin-left:auto;width:44px;height:44px;display:grid;place-items:center}
+.drama-poll div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.drama-poll div button{min-height:44px;border-radius:12px;border:1px solid var(--border);background:var(--muted);font-weight:700}
+.drama-poll-timer{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--primary);transform-origin:left;animation:drama-timer linear forwards}
+@keyframes drama-timer{to{transform:scaleX(0)}}
+@keyframes drama-up{from{transform:translateY(20px);opacity:0}}
+.drama-lockbar{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:999px;border:1px dashed var(--primary);color:var(--primary);font-weight:700;font-size:.88rem;padding:0 14px}
+.drama-lockbar svg{width:16px;height:16px}
+.drama-cards.chaos button{border-color:var(--primary);font-weight:700}
+.drama-feed-locked{filter:blur(2px);pointer-events:none}
+.drama-paywall{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in oklab,var(--background) 55%,transparent);backdrop-filter:blur(4px)}
+.drama-paywall-card{position:relative;width:100%;max-width:440px;margin:0 8px calc(8px + env(safe-area-inset-bottom));padding:22px 18px 18px;border-radius:24px;background:var(--card);border:1px solid var(--primary);display:flex;flex-direction:column;gap:10px;animation:drama-up .35s ease-out;max-height:90%;overflow:auto}
+.drama-paywall-card .drama-x{position:absolute;top:8px;right:8px}
+.drama-paywall-card h2{font-size:1.35rem;font-weight:900;line-height:1.2;padding-right:40px}
+.drama-paywall-card ul{display:flex;flex-direction:column;gap:6px;font-size:.9rem;padding:0;list-style:none}
+.drama-paywall-bal{text-align:center;font-size:.78rem;color:var(--muted-foreground)}
+.drama-hall{display:flex;flex-direction:column;gap:12px;list-style:none;padding:0}
+.drama-hall .drama-card{position:relative}
+.drama-vote{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border);font-weight:800;align-self:flex-start}
+.drama-empty{padding:24px;text-align:center;color:var(--muted-foreground);border:1px dashed var(--border);border-radius:18px}
+.drama-end-actions{flex-wrap:wrap}

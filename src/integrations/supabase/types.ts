@@ -544,6 +544,83 @@ export type Database = {
           },
         ]
       }
+      drama_rooms: {
+        Row: {
+          access: string
+          cast_names: string[]
+          created_at: string
+          ending: string
+          headline: string
+          heat: number
+          id: string
+          lines_shown: number
+          published: boolean
+          quote: string
+          topic: string
+          unlocked: boolean
+          user_id: string
+          votes: number
+        }
+        Insert: {
+          access?: string
+          cast_names?: string[]
+          created_at?: string
+          ending?: string
+          headline?: string
+          heat?: number
+          id?: string
+          lines_shown?: number
+          published?: boolean
+          quote?: string
+          topic?: string
+          unlocked?: boolean
+          user_id: string
+          votes?: number
+        }
+        Update: {
+          access?: string
+          cast_names?: string[]
+          created_at?: string
+          ending?: string
+          headline?: string
+          heat?: number
+          id?: string
+          lines_shown?: number
+          published?: boolean
+          quote?: string
+          topic?: string
+          unlocked?: boolean
+          user_id?: string
+          votes?: number
+        }
+        Relationships: []
+      }
+      drama_votes: {
+        Row: {
+          created_at: string
+          room_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          room_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drama_votes_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "drama_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       evaluation_runs: {
         Row: {
           created_at: string
@@ -1216,6 +1293,15 @@ export type Database = {
         Args: { _user_id: string }
         Returns: undefined
       }
+      drama_has_pass: { Args: { _uid: string }; Returns: boolean }
+      drama_room_record: {
+        Args: { _lines: number; _room_id: string }
+        Returns: undefined
+      }
+      drama_room_turn: {
+        Args: { _room_id: string; _user_move: boolean }
+        Returns: Json
+      }
       expire_plan_tiers: { Args: never; Returns: number }
       is_persona_admin: { Args: { _user_id: string }; Returns: boolean }
       mark_image_moment_shown: {
@@ -1233,6 +1319,16 @@ export type Database = {
         }
         Returns: string
       }
+      publish_drama_room: {
+        Args: {
+          _ending: string
+          _headline: string
+          _heat: number
+          _quote: string
+          _room_id: string
+        }
+        Returns: boolean
+      }
       record_usage: { Args: { _kind: string }; Returns: undefined }
       send_call_gift: {
         Args: { _companion_id: string; _gift_id: string }
@@ -1242,6 +1338,12 @@ export type Database = {
         Args: { _companion_id: string; _emoji: string }
         Returns: Json
       }
+      start_drama_room: {
+        Args: { _cast: string[]; _topic: string }
+        Returns: Json
+      }
+      unlock_drama_room: { Args: { _room_id: string }; Returns: Json }
+      vote_drama_room: { Args: { _room_id: string }; Returns: number }
     }
     Enums: {
       [_ in never]: never

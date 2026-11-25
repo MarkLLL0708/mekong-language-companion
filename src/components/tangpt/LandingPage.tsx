@@ -103,7 +103,7 @@ export function LandingPage() {
   const guestTarget = onboarded ? "/app" : "/onboarding";
   const appTarget = TEST_GUEST_MODE ? guestTarget : "/app";
   const aiTarget = TEST_GUEST_MODE ? (onboarded ? "/app/ai" : "/onboarding") : "/app/ai";
-  const dramaTarget = TEST_GUEST_MODE ? (onboarded ? "/app/drama" : "/onboarding") : "/app/drama";
+  const dramaTarget = "/app/drama";
   return <main className="marketing-shell">
     <header className="marketing-nav"><Link to="/" className="brand"><span>Tán</span>GPT<i /></Link><div className="nav-side"><LangToggle />{userId ? <Button asChild variant="outline"><Link to={appTarget}>{t("Đoạn chat", "My chats")}</Link></Button> : <Button asChild variant="outline"><Link to="/login" search={{ mode: "login" }}>{t("Đăng nhập", "Log in")}</Link></Button>}</div></header>
     <section className="hero-band">

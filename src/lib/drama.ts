@@ -91,10 +91,52 @@ export function redFlagScore(heat: number, crashed: boolean) {
 export function parseLines(raw: string, names: string[]): DramaLine[] {
   const out: DramaLine[] = [];
   for (const line of raw.split(/\n+/)) {
-    const m = line.replace(/[*#_`]/g, "").match(/^\s*([^:：]{1,30})[:：]\s*(.+)$/);
+    const m = line.replace(/[*#`]/g, "").match(/^\s*([^:：]{1,30})[:：]\s*(.+)$/);
     if (!m) continue;
     const who = names.find((n) => n.toLowerCase() === m[1]!.trim().toLowerCase());
     if (who && m[2]!.trim()) out.push({ speaker: who, text: m[2]!.trim().slice(0, 280) });
   }
   return out.slice(0, 5);
 }
+
+// ---- Paywall + 2026 game layer ----
+export const FREE_LINE_LIMIT = 10;
+export const ROOM_UNLOCK_CREDITS = 50; // 50 xu = 50,000đ, unlocks one room fully
+export type RoomAccess = "free" | "locked" | "pass" | "paid";
+export type EvidenceKind = "grab" | "story" | "voice";
+export type RichLine = DramaLine & { bpm: number; lying: boolean; evidence?: { kind: EvidenceKind; caption: string } | undefined };
+
+export const CHAOS_CARDS = [
+  { id: "mom", emoji: "📞", vi: "Gọi mẹ nó", en: "Call their mom", heat: 16,
+    prompt: "Mẹ của người bị nhắm tới gọi điện mắng vốn giữa nhóm chat" },
+  { id: "bank", emoji: "💳", vi: "Lộ sao kê", en: "Leak the bank statement", heat: 18,
+    prompt: "Sao kê ngân hàng bị lộ: ai thật sự trả tiền buổi hẹn đang khoe" },
+  { id: "uno", emoji: "🔄", vi: "Reverse Uno", en: "Reverse Uno", heat: 14,
+    prompt: "Lời buộc tội bị lật ngược lại chính người tố cáo" },
+] as const;
+export type ChaosId = (typeof CHAOS_CARDS)[number]["id"];
+
+/** A free/locked room can show at most FREE_LINE_LIMIT character lines and never takes user moves. */
+export function canAct(access: RoomAccess, unlocked: boolean) { return unlocked || access === "pass" || access === "paid"; }
+export function freeLinesLeft(shown: number) { return Math.max(0, FREE_LINE_LIMIT - shown); }
+
+/** Read "[bpm=140][lie][grab: caption]" tags the director prepends to a line. */
+export function parseRich(line: DramaLine): RichLine {
+  let text = line.text; let bpm = 0; let lying = false; let evidence: RichLine["evidence"];
+  for (;;) {
+    const m = text.match(/^\s*\[([^\]]{1,120})\]\s*/);
+    if (!m) break;
+    const tag = m[1]!.trim();
+    const b = tag.match(/^bpm\s*=\s*(\d{2,3})$/i);
+    const e = tag.match(/^(grab|story|voice)\s*:\s*(.+)$/i);
+    if (b) bpm = Math.min(190, Math.max(55, Number(b[1])));
+    else if (/^(lie|xạo|lying)$/i.test(tag)) lying = true;
+    else if (e) evidence = { kind: e[1]!.toLowerCase() as EvidenceKind, caption: e[2]!.trim().slice(0, 100) };
+    text = text.slice(m[0].length);
+  }
+  if (!bpm) bpm = lying ? 145 : 78;
+  return { speaker: line.speaker, text: text.trim() || line.text, bpm, lying, evidence };
+}
+
+/** The live crowd poll shows once, after the third round. */
+export function shouldPoll(round: number, polled: boolean) { return !polled && round >= 3; }

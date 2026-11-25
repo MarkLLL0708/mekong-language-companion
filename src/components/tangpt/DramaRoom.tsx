@@ -1,19 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Flame, Share2, Send, Sparkles, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Crown, Flame, HeartPulse, Lock, Play, Share2, Send, Sparkles, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { useLang } from "./Language";
 import { useMediaUrl, usePublishedPersonas, type PersonaRow } from "@/lib/tangpt-personas";
-import { dramaTurn } from "@/lib/drama.functions";
+import { dramaTurn, listHallOfFame, publishDramaRoom, startDramaRoom, unlockDramaRoom, voteDramaRoom } from "@/lib/drama.functions";
+import { getGiftWallet } from "@/lib/call-gifts.functions";
+import { voiceTts } from "@/lib/voice.functions";
 import {
-  ACTION_CARDS, ENDINGS, MAX_CAST, MIN_CAST, PRESET_RUMORS, PRESET_TOPICS, REACTIONS,
-  isFinale, nextHeat, pickCrasher, pickSpeakers, redFlagScore, shouldCrash,
-  type ActionId, type CastMember, type DramaLine, type DramaRole,
+  ACTION_CARDS, CHAOS_CARDS, ENDINGS, FREE_LINE_LIMIT, MAX_CAST, MIN_CAST, PRESET_RUMORS, PRESET_TOPICS, REACTIONS, ROOM_UNLOCK_CREDITS,
+  canAct, isFinale, nextHeat, pickCrasher, pickSpeakers, redFlagScore, shouldCrash, shouldPoll,
+  type ActionId, type CastMember, type DramaRole, type RichLine, type RoomAccess,
 } from "@/lib/drama";
 
 type Phase = "lobby" | "room" | "ended";
-type Line = DramaLine & { id: number; me?: boolean; system?: boolean };
+type Line = Partial<RichLine> & { speaker: string; text: string; id: number; me?: boolean; system?: boolean; burn?: boolean };
+type Poll = { a: string; b: string; pick?: string; until: number };
 let seq = 0;
 
 const toMember = (p: PersonaRow): CastMember => ({ slug: p.slug, name: p.name, gender: p.persona_gender, personality: p.personality, city: p.city });
@@ -24,11 +28,52 @@ function Face({ p, size = 40 }: { p?: PersonaRow | undefined; size?: number }) {
     : <span className="drama-face drama-face-ph" style={{ width: size, height: size }}>{p?.name[0] ?? "?"}</span>;
 }
 
+let playing: HTMLAudioElement | null = null;
+function VoiceBurn({ text, p }: { text: string; p?: PersonaRow | undefined }) {
+  const { t } = useLang();
+  const synth = useServerFn(voiceTts);
+  const [state, setState] = useState<"idle" | "loading" | "playing">("idle");
+  async function go() {
+    if (state === "playing") { playing?.pause(); setState("idle"); return; }
+    setState("loading");
+    try {
+      const res = await synth({ data: { text, persona_gender: (p?.persona_gender as "female") ?? "female", region: (p?.region as "south") ?? "south" } });
+      const bin = atob(res.audio_base64); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+      const audio = new Audio(URL.createObjectURL(new Blob([bytes], { type: res.content_type })));
+      playing?.pause(); playing = audio;
+      audio.onended = () => setState("idle"); audio.onpause = () => setState("idle");
+      await audio.play(); setState("playing");
+    } catch { setState("idle"); toast.error(t("Không phát được ghi âm", "Couldn't play the voice note")); }
+  }
+  return <button type="button" className="drama-burn" onClick={() => void go()} aria-label={t("Nghe ghi âm", "Play voice burn")}>
+    <Play aria-hidden className={state === "loading" ? "animate-pulse" : ""} /> <span className="drama-burn-wave" aria-hidden />
+    <small>{state === "playing" ? t("Đang phát…", "Playing…") : t("Ghi âm", "Voice")}</small>
+  </button>;
+}
+
+function Evidence({ e, locked }: { e: NonNullable<RichLine["evidence"]>; locked: boolean }) {
+  const { t } = useLang();
+  const [open, setOpen] = useState(false);
+  const label = e.kind === "grab" ? t("Hóa đơn Grab bị lộ", "Leaked Grab receipt") : e.kind === "story" ? t("Story Close Friends", "Close Friends story") : t("Ghi âm bị lộ", "Leaked voice note");
+  const icon = e.kind === "grab" ? "🛵" : e.kind === "story" ? "📸" : "🎙️";
+  return <button type="button" className={`drama-evidence ${open && !locked ? "open" : ""}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+    <span className="drama-evidence-kind">{icon} {label}</span>
+    <span className={`drama-evidence-body ${locked || !open ? "blurred" : ""}`}>{e.caption}</span>
+    <small>{locked ? <><Lock className="inline size-3" aria-hidden /> {t("Chỉ Nhân vật chính xem được", "Main Star only")}</> : open ? t("Chạm để ẩn", "Tap to hide") : t("Chạm để xem", "Tap to reveal")}</small>
+  </button>;
+}
+
 export function DramaRoom() {
   const { lang, t } = useLang();
   const all = usePublishedPersonas();
   const people = useMemo(() => all ?? [], [all]);
   const turn = useServerFn(dramaTurn);
+  const startRoom = useServerFn(startDramaRoom);
+  const unlockRoom = useServerFn(unlockDramaRoom);
+  const publish = useServerFn(publishDramaRoom);
+  const wallet = useServerFn(getGiftWallet);
+  const [tab, setTab] = useState<"new" | "hall">("new");
   const [phase, setPhase] = useState<Phase>("lobby");
   const [picked, setPicked] = useState<string[]>([]);
   const [role, setRole] = useState<DramaRole>("girlfriend");
@@ -45,85 +90,149 @@ export function DramaRoom() {
   const [floaters, setFloaters] = useState<{ id: number; e: string; x: number }[]>([]);
   const [shake, setShake] = useState(false);
   const [ending, setEnding] = useState("");
+  const [roomId, setRoomId] = useState("");
+  const [access, setAccess] = useState<RoomAccess>("free");
+  const [unlocked, setUnlocked] = useState(false);
+  const [paywall, setPaywall] = useState(false);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [tray, setTray] = useState<"actions" | "chaos">("actions");
+  const [chaosUsed, setChaosUsed] = useState<string[]>([]);
+  const [poll, setPoll] = useState<Poll | null>(null);
+  const [polled, setPolled] = useState(false);
+  const [published, setPublished] = useState(false);
   const feed = useRef<HTMLDivElement>(null);
+  const star = canAct(access, unlocked);
 
   const bySlug = useMemo(() => new Map(people.map((p) => [p.slug, p])), [people]);
   const byName = useMemo(() => new Map(people.map((p) => [p.name, p])), [people]);
   const cast = picked.map((s) => bySlug.get(s)).filter(Boolean) as PersonaRow[];
   const active = [...cast.map((c) => c.name), ...(crashed && crasher ? [crasher.name] : [])];
+  const shown = lines.filter((l) => !l.me && !l.system).length;
 
   useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" }); }, [lines, busy]);
+  useEffect(() => { if (paywall) void wallet().then((w) => setBalance(w.balance)).catch(() => setBalance(0)); }, [paywall, wallet]);
+  useEffect(() => { if (!poll || poll.pick) return; const id = setTimeout(() => setPoll(null), Math.max(0, poll.until - Date.now())); return () => clearTimeout(id); }, [poll]);
 
   const burst = (e: string, n = 6) => {
     const items = Array.from({ length: n }, () => ({ id: ++seq, e, x: 10 + Math.random() * 80 }));
     setFloaters((f) => [...f, ...items]);
     setTimeout(() => setFloaters((f) => f.filter((x) => !items.includes(x))), 2200);
   };
-
   const toggle = (slug: string) => setPicked((p) => p.includes(slug) ? p.filter((s) => s !== slug) : p.length >= MAX_CAST ? p : [...p, slug]);
 
-  async function play(move: string, actionId: ActionId | null, target: string | null, finale = "") {
-    if (busy) return;
+  async function play(opts: { move?: string; actionId?: ActionId | null; target?: string | null; finale?: string; chaos?: string; chaosHeat?: number; room?: string; free?: boolean }) {
+    const { move = "", actionId = null, target = null, finale = "", chaos = "" } = opts;
+    const rid = opts.room ?? roomId;
+    if (busy || !rid) return;
     setBusy(true);
     if (move) setLines((l) => [...l, { id: ++seq, speaker: t("Bạn", "You"), text: move, me: true }]);
-    const newHeat = finale ? heat : nextHeat(heat, actionId, !actionId && !!move);
-    const crashNow = !finale && shouldCrash(newHeat, crashed, !!crasher);
+    const isStar = opts.free === false ? false : star;
+    const newHeat = finale ? heat : Math.min(100, nextHeat(heat, actionId, !actionId && !!move) + (opts.chaosHeat ?? 0));
+    const crashNow = isStar && !finale && shouldCrash(newHeat, crashed, !!crasher);
     if (crashNow && crasher) {
       setLines((l) => [...l, { id: ++seq, speaker: "", text: t(`🔔 ${crasher.name} vừa vào nhóm chat mà không ai mời…`, `🔔 ${crasher.name} joined the chat uninvited…`), system: true }]);
       setShake(true); setTimeout(() => setShake(false), 600); burst("😱", 10);
     }
     const lastSpeakers = lines.filter((l) => !l.me && !l.system).slice(-2).map((l) => l.speaker);
     const speakers = finale ? active : pickSpeakers(active, lastSpeakers, target);
-    const history = [...lines, ...(move ? [{ speaker: "Người dùng", text: move }] : [])].filter((l) => !("system" in l && l.system)).map((l) => ({ speaker: "me" in l && l.me ? "Người dùng" : l.speaker, text: l.text }));
+    const history = [...lines, ...(move ? [{ id: 0, speaker: "Người dùng", text: move, me: true } as Line] : [])].filter((l) => !l.system).map((l) => ({ speaker: l.me ? "Người dùng" : l.speaker, text: l.text.slice(0, 400) }));
     try {
       const res = await turn({ data: {
-        cast: cast.map(toMember).concat(crashed && crasher ? [crasher] : []), speakers, topic, rumor, role, lang, heat: newHeat,
-        history: history.slice(-20), userMove: move, crasher, crashNow, crasherSecret: secret, finale,
+        room_id: rid, cast: cast.map(toMember).concat(crashed && crasher ? [crasher] : []), speakers, topic, rumor, role, lang, heat: newHeat,
+        history: history.slice(-20), userMove: move, chaos, crasher, crashNow, crasherSecret: secret, finale,
       } });
+      if (res.blocked) { setPaywall(true); return; }
       if (!res.lines.length) toast.error(t("Cả nhóm im re… thử lại nhé", "Everyone went quiet… try again"));
       for (const [i, ln] of res.lines.entries()) {
         await new Promise((r) => setTimeout(r, i === 0 ? 200 : 900));
-        setLines((l) => [...l, { ...ln, id: ++seq }]);
+        const burn = isStar && (ln.evidence?.kind === "voice" || !!finale || (crashNow && ln.speaker === crasher?.name) || (ln.lying && newHeat >= 60));
+        setLines((l) => [...l, { ...ln, id: ++seq, burn }]);
+        if (ln.lying) burst("🚨", 3);
       }
       if (newHeat >= 60) burst(newHeat >= 85 ? "🔥" : "🚩", 4);
       if (crashNow) setCrashed(true);
       setHeat(newHeat);
-      const r = round + 1;
-      setRound(r);
+      const r = round + 1; setRound(r);
+      if (shouldPoll(r, polled) && active.length >= 2) {
+        const [a, b] = [...active].sort(() => Math.random() - 0.5);
+        setPoll({ a: a!, b: b!, until: Date.now() + 8000 }); setPolled(true);
+      }
       if (finale) { setEnding(finale); setPhase("ended"); }
+      if (!isStar && shown + res.lines.length >= FREE_LINE_LIMIT) setTimeout(() => setPaywall(true), 900);
     } catch {
       toast.error(t("Không gửi được, thử lại nhé", "Couldn't send, try again"));
     } finally { setBusy(false); }
   }
 
-  function start() {
+  async function start() {
     const c = pickCrasher(people.map(toMember), cast.map(toMember));
     setCrasher(c);
     const victim = cast[Math.floor(Math.random() * cast.length)]!;
     setSecret(c ? t(`${c.name} và ${victim.name} đang lén lút qua lại sau lưng mọi người`, `${c.name} and ${victim.name} are secretly seeing each other`) : "");
-    setLines([]); setHeat(10); setRound(0); setCrashed(false); setEnding(""); setPhase("room");
-    setTimeout(() => void play("", null, null), 50);
+    setLines([]); setHeat(10); setRound(0); setCrashed(false); setEnding(""); setPoll(null); setPolled(false); setChaosUsed([]); setPublished(false); setPaywall(false);
+    try {
+      const room = await startRoom({ data: { topic, cast: cast.map((p) => p.name) } });
+      setRoomId(room.room_id); setAccess(room.access); setUnlocked(room.unlocked); setPhase("room");
+      if (room.access === "locked") { setPaywall(true); return; }
+      setTimeout(() => void play({ room: room.room_id, free: room.unlocked }), 50);
+    } catch { toast.error(t("Vui lòng đăng nhập để vào phòng", "Please sign in to start a room")); }
   }
 
-  const showFinale = isFinale(round, heat) && phase === "room";
+  // Free spectators: the drama keeps playing by itself until the 10-message cliffhanger.
+  useEffect(() => {
+    if (phase !== "room" || star || busy || paywall || !roomId || shown === 0 || shown >= FREE_LINE_LIMIT) return;
+    const id = setTimeout(() => void play({}), 2600);
+    return () => clearTimeout(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, star, busy, paywall, roomId, shown]);
+
+  async function unlock() {
+    setBusy(true);
+    try {
+      const res = await unlockRoom({ data: { room_id: roomId } });
+      if (!res.ok) { setBalance(res.balance ?? 0); toast(t("Chưa đủ xu — nạp 50.000đ để mở phòng", "Not enough credits — top up 50,000đ to unlock")); return; }
+      setUnlocked(true); setAccess((a) => a === "pass" ? a : "paid"); setPaywall(false); burst("👑", 10);
+      toast.success(t("Bạn giờ là Nhân vật chính! 👑", "You're the Main Star now! 👑"));
+      if (!lines.length) setTimeout(() => void play({ free: true }), 50);
+    } catch { toast.error(t("Không mở khóa được, thử lại nhé", "Couldn't unlock, try again")); }
+    finally { setBusy(false); }
+  }
+
+  const showFinale = isFinale(round, heat) && phase === "room" && star;
+  const bpmLeader = useMemo(() => {
+    const m = new Map<string, number[]>();
+    for (const l of lines) if (!l.me && !l.system && l.bpm) m.set(l.speaker, [...(m.get(l.speaker) ?? []), l.bpm]);
+    return [...m.entries()].map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length] as const).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+  }, [lines]);
 
   if (phase === "lobby") return <div className="drama-lobby">
     <h1><Flame aria-hidden /> {t("Phòng Hóng Biến", "Drama Room")}</h1>
-    <p className="drama-sub">{t("Chọn 2–5 người, ném chủ đề và tin đồn vào, rồi ngồi xem họ cãi nhau giành bạn. Coi chừng có người lạ nhảy vào…", "Pick 2–5 people, drop a topic and a rumor, and watch them fight over you. Someone uninvited might crash in…")}</p>
-    <h2>{t("Chọn dàn cast", "Pick your cast")} <small>{picked.length}/{MAX_CAST}</small></h2>
-    <div className="drama-pick">{all === null ? <p className="drama-loading">{t("Đang mời mọi người vào phòng…", "Getting everyone in the room…")}</p> : people.map((p) => <button key={p.slug} type="button" aria-pressed={picked.includes(p.slug)} onClick={() => toggle(p.slug)} className="drama-pick-item"><Face p={p} size={56} /><span>{p.name}</span></button>)}</div>
-    <h2>{t("Vai của bạn", "Your role")}</h2>
-    <div className="drama-chips">
-      <button type="button" aria-pressed={role === "girlfriend"} onClick={() => setRole("girlfriend")}>💘 {t("Người được tranh giành", "The one they fight over")}</button>
-      <button type="button" aria-pressed={role === "detective"} onClick={() => setRole("detective")}>🔍 {t("Thám tử hóng biến", "Gossip detective")}</button>
+    <div className="drama-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected={tab === "new"} onClick={() => setTab("new")}><Sparkles aria-hidden /> {t("Tạo drama", "New drama")}</button>
+      <button type="button" role="tab" aria-selected={tab === "hall"} onClick={() => setTab("hall")}><Trophy aria-hidden /> {t("Bảng Bóc Phốt", "Hall of Fame")}</button>
     </div>
-    <h2>{t("Chủ đề", "Topic")}</h2>
-    <div className="drama-chips">{PRESET_TOPICS.map((p) => <button key={p.id} type="button" aria-pressed={topic === p[lang]} onClick={() => setTopic(p[lang])}>{p[lang]}</button>)}</div>
-    <input className="drama-input" value={topic} maxLength={200} onChange={(e) => setTopic(e.target.value)} aria-label={t("Chủ đề tự viết", "Custom topic")} />
-    <h2>{t("Tin đồn mở màn", "Opening rumor")}</h2>
-    <div className="drama-chips">{PRESET_RUMORS.map((p) => <button key={p.id} type="button" aria-pressed={rumor === p[lang]} onClick={() => setRumor(p[lang])}>{p[lang]}</button>)}</div>
-    <input className="drama-input" value={rumor} maxLength={200} onChange={(e) => setRumor(e.target.value)} aria-label={t("Tin đồn tự viết", "Custom rumor")} />
-    <Button size="lg" className="drama-start" disabled={picked.length < MIN_CAST || !topic.trim()} onClick={start}><Sparkles aria-hidden /> {t("Bắt đầu drama", "Start the drama")}</Button>
+    {tab === "hall" ? <HallOfFame /> : <>
+      <ol className="drama-steps" aria-label={t("Cách chơi", "How it works")}>
+        <li><b>1</b>{t("Chọn dàn cast", "Pick the cast")}</li>
+        <li><b>2</b>{t("Ném tin đồn", "Drop a rumor")}</li>
+        <li><b>3</b>{t("Xem họ giành bạn", "Watch them fight over you")}</li>
+      </ol>
+      <p className="drama-plan">{t(`Miễn phí: 1 phòng/ngày, xem ${FREE_LINE_LIMIT} tin đầu. Nhân vật chính (${ROOM_UNLOCK_CREDITS} xu/phòng hoặc gói tháng) được chen vào, tung thẻ hỗn loạn và chọn cái kết.`, `Free: 1 room a day, watch the first ${FREE_LINE_LIMIT} messages. Main Star (${ROOM_UNLOCK_CREDITS} credits per room, or any monthly pass) can butt in, play chaos cards and choose the ending.`)}</p>
+      <h2>{t("Chọn dàn cast", "Pick your cast")} <small>{picked.length}/{MAX_CAST}</small></h2>
+      <div className="drama-pick">{all === null ? <p className="drama-loading">{t("Đang mời mọi người vào phòng…", "Getting everyone in the room…")}</p> : people.map((p) => <button key={p.slug} type="button" aria-pressed={picked.includes(p.slug)} onClick={() => toggle(p.slug)} className="drama-pick-item"><Face p={p} size={56} /><span>{p.name}</span></button>)}</div>
+      <h2>{t("Vai của bạn", "Your role")}</h2>
+      <div className="drama-chips">
+        <button type="button" aria-pressed={role === "girlfriend"} onClick={() => setRole("girlfriend")}>💘 {t("Người được tranh giành", "The one they fight over")}</button>
+        <button type="button" aria-pressed={role === "detective"} onClick={() => setRole("detective")}>🔍 {t("Thám tử hóng biến", "Gossip detective")}</button>
+      </div>
+      <h2>{t("Chủ đề", "Topic")}</h2>
+      <div className="drama-chips">{PRESET_TOPICS.map((p) => <button key={p.id} type="button" aria-pressed={topic === p[lang]} onClick={() => setTopic(p[lang])}>{p[lang]}</button>)}</div>
+      <input className="drama-input" value={topic} maxLength={200} onChange={(e) => setTopic(e.target.value)} aria-label={t("Chủ đề tự viết", "Custom topic")} />
+      <h2>{t("Tin đồn mở màn", "Opening rumor")}</h2>
+      <div className="drama-chips">{PRESET_RUMORS.map((p) => <button key={p.id} type="button" aria-pressed={rumor === p[lang]} onClick={() => setRumor(p[lang])}>{p[lang]}</button>)}</div>
+      <input className="drama-input" value={rumor} maxLength={200} onChange={(e) => setRumor(e.target.value)} aria-label={t("Tin đồn tự viết", "Custom rumor")} />
+      <Button size="lg" className="drama-start" disabled={picked.length < MIN_CAST || !topic.trim()} onClick={() => void start()}><Sparkles aria-hidden /> {t("Bắt đầu drama", "Start the drama")}</Button>
+    </>}
   </div>;
 
   const crasherRow = crasher ? bySlug.get(crasher.slug) : undefined;
@@ -133,35 +242,101 @@ export function DramaRoom() {
       <div className="drama-heat" role="meter" aria-valuenow={heat} aria-valuemin={0} aria-valuemax={100} aria-label={t("Độ nóng", "Heat")}>
         <span style={{ width: `${heat}%` }} /><em>🔥 {heat}</em>
       </div>
+      {star ? <span className="drama-badge star"><Crown aria-hidden /> {t("Chính", "Star")}</span>
+        : <span className="drama-badge">👀 {Math.min(shown, FREE_LINE_LIMIT)}/{FREE_LINE_LIMIT}</span>}
       <button type="button" className="drama-x" aria-label={t("Rời phòng", "Leave room")} onClick={() => setPhase("lobby")}><X /></button>
     </header>
     <div className="drama-floaters" aria-hidden>{floaters.map((f) => <span key={f.id} style={{ left: `${f.x}%` }}>{f.e}</span>)}</div>
-    <div className="drama-feed" ref={feed} aria-live="polite">
+    <div className={`drama-feed ${paywall && !star ? "drama-feed-locked" : ""}`} ref={feed} aria-live="polite">
       <div className="drama-topic">☕ {topic}<br /><small>{rumor}</small></div>
       {lines.map((l) => l.system ? <div key={l.id} className="drama-system">{l.text}</div>
         : <div key={l.id} className={`drama-msg ${l.me ? "me" : ""}`}>
           {!l.me && <Face p={byName.get(l.speaker)} size={32} />}
-          <div><strong>{l.speaker}</strong><p>{l.text}</p></div>
+          <div>
+            <strong>{l.speaker}{!l.me && l.bpm ? <span className={`drama-bpm ${l.lying ? "lying" : l.bpm >= 115 ? "nervous" : ""}`} title={t("Nhịp tim", "Heart rate")}><HeartPulse aria-hidden /> {l.bpm}</span> : null}</strong>
+            {l.lying && <span className="drama-stamp">{t("XẠO!", "LYING!")}</span>}
+            <p>{l.text}</p>
+            {l.evidence && <Evidence e={l.evidence} locked={!star} />}
+            {l.burn && <VoiceBurn text={l.evidence?.kind === "voice" ? l.evidence.caption : l.text} p={byName.get(l.speaker)} />}
+          </div>
         </div>)}
       {busy && <div className="drama-typing">{t("Đang có người gõ…", "Someone is typing…")}</div>}
     </div>
-    {phase === "ended" ? <ShareCard t={t} cast={active} ending={ending} heat={heat} crashed={crashed} lines={lines} topic={topic} onAgain={() => setPhase("lobby")} />
+    {poll && <div className="drama-poll" role="dialog" aria-label={t("Bình chọn nhanh", "Quick poll")}>
+      {poll.pick ? <p>{t("Máy đo nhịp tim nói:", "Lie detector says:")} <b>{bpmLeader || poll.pick}</b> {bpmLeader === poll.pick ? t("— bạn đoán đúng! 🎯", "— you called it! 🎯") : t("— bất ngờ chưa 😏", "— plot twist 😏")}
+        <button type="button" onClick={() => setPoll(null)} aria-label={t("Đóng", "Close")}><X /></button></p>
+        : <><p>🕵️ {t("Ai đang xạo nhiều nhất?", "Who's lying the most?")}</p>
+          <div>{[poll.a, poll.b].map((n) => <button key={n} type="button" onClick={() => setPoll({ ...poll, pick: n })}>{n}</button>)}</div>
+          <span className="drama-poll-timer" style={{ animationDuration: `${Math.max(0, poll.until - Date.now())}ms` }} /></>}
+    </div>}
+    {phase === "ended" ? <ShareCard t={t} cast={active} ending={ending} heat={heat} crashed={crashed} lines={lines} topic={topic} published={published}
+        onPublish={async (headline, quote) => { const r = await publish({ data: { room_id: roomId, headline, quote, ending, heat } }); if (r.ok) { setPublished(true); toast.success(t("Đã đăng lên Bảng Bóc Phốt", "Posted to the Hall of Fame")); } }}
+        onAgain={() => { setPhase("lobby"); setTab("hall"); }} />
       : <footer className="drama-foot">
         <div className="drama-react">{REACTIONS.map((e) => <button key={e} type="button" aria-label={e} onClick={() => burst(e)}>{e}</button>)}</div>
-        {showFinale ? <div className="drama-cards">{ENDINGS[role].map((e) => <button key={e.id} type="button" disabled={busy} onClick={() => void play("", null, null, e[lang])}>{e.emoji} {e[lang]}</button>)}</div>
-          : <div className="drama-cards">{ACTION_CARDS.map((a) => <button key={a.id} type="button" disabled={busy} onClick={() => {
-            const target = active[Math.floor(Math.random() * active.length)] ?? null;
-            void play(a.id === "side" && target ? `${a[lang]} ${target}` : a.id === "explain" && target ? `${target}, ${a[lang]}` : a[lang], a.id, target);
-          }}>{a.emoji} {a[lang]}</button>)}</div>}
-        <form className="drama-compose" onSubmit={(e) => { e.preventDefault(); const v = draft.trim(); if (!v) return; setDraft(""); const target = active.find((n) => v.toLowerCase().includes(n.toLowerCase())) ?? null; void play(v, null, target); }}>
-          <input value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder={t("Chen vào: “Cái gì?!”", "Butt in: “WHAT?!”")} aria-label={t("Tin nhắn", "Message")} />
-          <button type="submit" disabled={busy || !draft.trim()} aria-label={t("Gửi", "Send")}><Send /></button>
-        </form>
+        {!star ? <button type="button" className="drama-lockbar" onClick={() => setPaywall(true)}><Lock aria-hidden /> {t("Chỉ Nhân vật chính mới được chen vào — Mở khóa", "Only the Main Star can butt in — Unlock")}</button>
+          : showFinale ? <div className="drama-cards">{ENDINGS[role].map((e) => <button key={e.id} type="button" disabled={busy} onClick={() => void play({ finale: e[lang] })}>{e.emoji} {e[lang]}</button>)}</div>
+          : <>
+            <div className="drama-tray-tabs" role="tablist">
+              <button type="button" role="tab" aria-selected={tray === "actions"} onClick={() => setTray("actions")}>{t("Hành động", "Moves")}</button>
+              <button type="button" role="tab" aria-selected={tray === "chaos"} onClick={() => setTray("chaos")}>🃏 {t("Thẻ hỗn loạn", "Chaos cards")} <small>{CHAOS_CARDS.length - chaosUsed.length}</small></button>
+            </div>
+            {tray === "actions" ? <div className="drama-cards">{ACTION_CARDS.map((a) => <button key={a.id} type="button" disabled={busy} onClick={() => {
+                const target = active[Math.floor(Math.random() * active.length)] ?? null;
+                void play({ move: a.id === "side" && target ? `${a[lang]} ${target}` : a.id === "explain" && target ? `${target}, ${a[lang]}` : a[lang], actionId: a.id, target });
+              }}>{a.emoji} {a[lang]}</button>)}</div>
+              : <div className="drama-cards chaos">{CHAOS_CARDS.map((c) => <button key={c.id} type="button" disabled={busy || chaosUsed.includes(c.id)} onClick={() => {
+                const target = active[Math.floor(Math.random() * active.length)] ?? null;
+                setChaosUsed((u) => [...u, c.id]); burst(c.emoji, 8);
+                setLines((l) => [...l, { id: ++seq, speaker: "", text: `${c.emoji} ${t("Bạn tung thẻ", "You played")}: ${c[lang]}${target ? ` → ${target}` : ""}`, system: true }]);
+                void play({ chaos: `${c.prompt}${target ? ` (nhắm vào ${target})` : ""}`, chaosHeat: c.heat, target });
+              }}>{c.emoji} {c[lang]}</button>)}</div>}
+            <form className="drama-compose" onSubmit={(e) => { e.preventDefault(); const v = draft.trim(); if (!v) return; setDraft(""); const target = active.find((n) => v.toLowerCase().includes(n.toLowerCase())) ?? null; void play({ move: v, target }); }}>
+              <input value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder={t("Chen vào: “Cái gì?!”", "Butt in: “WHAT?!”")} aria-label={t("Tin nhắn", "Message")} />
+              <button type="submit" disabled={busy || !draft.trim()} aria-label={t("Gửi", "Send")}><Send /></button>
+            </form>
+          </>}
       </footer>}
+    {paywall && !star && <div className="drama-paywall" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+      <div className="drama-paywall-card">
+        <button type="button" className="drama-x" onClick={() => setPaywall(false)} aria-label={t("Đóng", "Close")}><X /></button>
+        <span className="drama-card-tag">🔥 {access === "locked" ? t("HẾT VÉ HÔM NAY", "TODAY'S FREE TICKET USED") : t("BIẾN CĂNG ĐANG ĐẾN", "IT'S ABOUT TO BLOW UP")}</span>
+        <h2 id="pw-title">{access === "locked" ? t("Bạn đã xem phòng miễn phí hôm nay", "You've used today's free room") : t("Ai đó sắp tung bằng chứng…", "Someone's about to drop the receipts…")}</h2>
+        <p>{t("Chỉ Nhân vật chính mới được:", "Only the Main Star can:")}</p>
+        <ul>
+          <li>💬 {t("Chen vào chat, vạch mặt kẻ nói dối", "Butt in and call out the liar")}</li>
+          <li>🃏 {t("Tung thẻ hỗn loạn & xem bằng chứng", "Play chaos cards & open the receipts")}</li>
+          <li>🔊 {t("Nghe ghi âm cà khịa, đón kẻ phá đám", "Hear voice burns & the surprise crasher")}</li>
+          <li>🏆 {t("Chọn cái kết & đăng báo Scandal", "Choose the ending & post the scandal card")}</li>
+        </ul>
+        {balance !== null && balance < ROOM_UNLOCK_CREDITS
+          ? <Button asChild size="lg" className="w-full"><Link to="/app/credits">{t(`Nạp 50.000đ để mở phòng này`, `Top up 50,000đ to unlock this room`)}</Link></Button>
+          : <Button size="lg" className="w-full" disabled={busy || balance === null} onClick={() => void unlock()}><Crown aria-hidden /> {t(`Mở khóa phòng này · ${ROOM_UNLOCK_CREDITS} xu`, `Unlock this room · ${ROOM_UNLOCK_CREDITS} credits`)}</Button>}
+        <p className="drama-paywall-bal">{t("Số dư", "Balance")}: {balance ?? "…"} {t("xu", "credits")}</p>
+        <Button asChild variant="outline" size="lg" className="w-full"><Link to="/app/credits">{t("Gói tháng: drama không giới hạn", "Monthly pass: unlimited drama")}</Link></Button>
+      </div>
+    </div>}
   </div>;
 }
 
-function ShareCard({ t, cast, ending, heat, crashed, lines, topic, onAgain }: { t: (vi: string, en: string) => string; cast: string[]; ending: string; heat: number; crashed: boolean; lines: Line[]; topic: string; onAgain: () => void }) {
+type HallRow = { id: string; headline: string; quote: string; ending: string; heat: number; votes: number; cast_names: string[]; created_at: string };
+function HallOfFame() {
+  const { t } = useLang();
+  const list = useServerFn(listHallOfFame);
+  const vote = useServerFn(voteDramaRoom);
+  const [rows, setRows] = useState<HallRow[] | null>(null);
+  useEffect(() => { void list().then((r) => setRows(r.rooms as HallRow[])).catch(() => setRows([])); }, [list]);
+  if (rows === null) return <p className="drama-loading">{t("Đang tải biến…", "Loading the tea…")}</p>;
+  if (!rows.length) return <p className="drama-empty">☕ {t("Chưa có phốt nào tuần này. Mở khóa một phòng, chơi tới cái kết rồi đăng lên nhé!", "No scandals this week yet. Unlock a room, play to the ending and post it!")}</p>;
+  return <ol className="drama-hall">{rows.map((r, i) => <li key={r.id} className="drama-card">
+    <span className="drama-card-tag">#{i + 1} · 🔥 {r.heat}</span>
+    <h3>{r.headline}</h3>
+    {r.quote && <blockquote>“{r.quote}”</blockquote>}
+    <button type="button" className="drama-vote" onClick={() => void vote({ data: { room_id: r.id } }).then((v) => setRows((rs) => rs?.map((x) => x.id === r.id ? { ...x, votes: v.votes } : x) ?? null)).catch(() => {})}>🍿 {r.votes}</button>
+  </li>)}</ol>;
+}
+
+function ShareCard({ t, cast, ending, heat, crashed, lines, topic, published, onPublish, onAgain }: { t: (vi: string, en: string) => string; cast: string[]; ending: string; heat: number; crashed: boolean; lines: Line[]; topic: string; published: boolean; onPublish: (headline: string, quote: string) => Promise<void>; onAgain: () => void }) {
   const quote = [...lines].filter((l) => !l.me && !l.system).sort((a, b) => b.text.length - a.text.length)[0];
   const score = redFlagScore(heat, crashed);
   const headline = `${cast.join(" vs ")} — ${ending}`;
@@ -192,7 +367,8 @@ function ShareCard({ t, cast, ending, heat, crashed, lines, topic, onAgain }: { 
     </div>
     <div className="drama-end-actions">
       <Button onClick={() => void share()}><Share2 aria-hidden /> {t("Chia sẻ", "Share")}</Button>
-      <Button variant="outline" onClick={onAgain}>{t("Drama mới", "New drama")}</Button>
+      <Button variant="secondary" disabled={published} onClick={() => void onPublish(headline, quote ? `${quote.text} — ${quote.speaker}` : "").catch(() => {})}><Trophy aria-hidden /> {published ? t("Đã đăng", "Posted") : t("Đăng Bảng Bóc Phốt", "Post to Hall of Fame")}</Button>
+      <Button variant="outline" onClick={onAgain}>{t("Xong", "Done")}</Button>
     </div>
   </div>;
 }
