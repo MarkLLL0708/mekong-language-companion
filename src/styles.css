@@ -1107,3 +1107,19 @@ input,textarea,select{font-size:16px;max-width:100%}
 .drama-vote{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border);font-weight:800;align-self:flex-start}
 .drama-empty{padding:24px;text-align:center;color:var(--muted-foreground);border:1px dashed var(--border);border-radius:18px}
 .drama-end-actions{flex-wrap:wrap}
+
+/* Drama intensity: suspicion meters, panic timer, ranked outcome */
+.drama-meters{display:flex;gap:8px;overflow-x:auto;padding:6px 12px;border-bottom:1px solid var(--border)}
+.drama-meter{flex:0 0 auto;min-width:96px;display:grid;grid-template-columns:auto 1fr;gap:2px 6px;align-items:center;font-size:.7rem}
+.drama-meter b{grid-column:1/-1;font-weight:700;white-space:nowrap}
+.drama-meter span{height:6px;border-radius:999px;background:var(--muted);overflow:hidden}
+.drama-meter i{display:block;height:100%;background:var(--gradient-accent);transition:width .5s}
+.drama-meter em{font-style:normal;color:var(--muted-foreground)}
+.drama-meter.hot i{background:var(--destructive);animation:drama-throb .8s ease-in-out infinite}
+.drama-panic{position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--border);background:var(--surface-raised,var(--muted));padding:8px 12px;margin-bottom:8px;font-size:.8rem;font-weight:600}
+.drama-panic span{position:relative;z-index:1}
+.drama-panic i{position:absolute;inset:0 auto 0 0;background:color-mix(in oklch,var(--primary) 30%,transparent);transition:width .25s linear}
+.drama-panic.urgent{border-color:var(--destructive);animation:drama-throb .6s ease-in-out infinite}
+.drama-panic.urgent i{background:color-mix(in oklch,var(--destructive) 35%,transparent)}
+.drama-outcome{margin:12px auto 0;padding:8px 16px;border-radius:999px;background:var(--gradient-accent);color:var(--primary-foreground);font-weight:800;text-align:center;width:fit-content}
+@media (prefers-reduced-motion:reduce){.drama-panic.urgent,.drama-meter.hot i{animation:none}}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PANIC_SECONDS, needsPanic, rankOutcome, rollWildcard, suspicionAfter, userSuspicionAfter, type Outcome } from "@/lib/drama-intensity";
 import { Link } from "@tanstack/react-router";
 import { Crown, Flame, HeartPulse, Lock, Play, Share2, Send, Sparkles, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
@@ -109,6 +110,12 @@ export function DramaRoom() {
   const [poll, setPoll] = useState<Poll | null>(null);
   const [polled, setPolled] = useState(false);
   const [published, setPublished] = useState(false);
+  const [panicAt, setPanicAt] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+  const [susp, setSusp] = useState<Record<string, number>>({});
+  const [mySusp, setMySusp] = useState(30);
+  const [wildUsed, setWildUsed] = useState<string[]>([]);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const feed = useRef<HTMLDivElement>(null);
   const star = canAct(access, unlocked);
 
@@ -137,6 +144,8 @@ export function DramaRoom() {
     const rid = opts.room ?? roomId;
     if (busy || !rid) return;
     setBusy(true);
+    if ((move || actionId || chaos) && panicAt !== null) { const secs = (Date.now() - panicAt) / 1000; setMySusp((v) => userSuspicionAfter(v, secs)); if (secs <= 10) burst("🧊", 4); }
+    setPanicAt(null);
     if (move) setLines((l) => [...l, { id: ++seq, speaker: t("Bạn", "You"), text: move, me: true }]);
     const isStar = opts.free === false ? false : star;
     const newHeat = finale ? heat : Math.min(100, nextHeat(heat, actionId, !actionId && !!move) + (opts.chaosHeat ?? 0));
@@ -161,17 +170,29 @@ export function DramaRoom() {
         await new Promise((r) => setTimeout(r, i === 0 ? 200 : 900));
         const burn = isStar && (ln.evidence?.kind === "voice" || !!finale || (crashNow && ln.speaker === crasher?.name) || (ln.lying && newHeat >= 60));
         setLines((l) => [...l, { ...ln, id: ++seq, burn }]);
+        setSusp((m) => ({ ...m, [ln.speaker]: suspicionAfter(m[ln.speaker] ?? 30, ln) }));
         if (ln.lying) burst("🚨", 3);
       }
       if (newHeat >= 60) burst(newHeat >= 85 ? "🔥" : "🚩", 4);
       if (crashNow) setCrashed(true);
       setHeat(newHeat);
       const r = round + 1; setRound(r);
+      if (isStar && !finale && needsPanic(res.lines, newHeat)) setPanicAt(Date.now());
+      const wc = !finale ? rollWildcard(r, wildUsed) : null;
+      if (wc && isStar) {
+        setWildUsed((u) => [...u, wc.id]);
+        setTimeout(() => {
+          setLines((l) => [...l, { id: ++seq, speaker: "", text: `${wc.emoji} ${t("BIẾN BẤT NGỜ", "WILDCARD")}: ${t(wc.vi, wc.en)}`, system: true }]);
+          setShake(true); setTimeout(() => setShake(false), 600); burst(wc.emoji, 8);
+          setPanicAt(null);
+          void play({ chaos: wc.prompt, chaosHeat: wc.heat });
+        }, 3500);
+      }
       if (shouldPoll(r, polled) && active.length >= 2) {
         const [a, b] = [...active].sort(() => Math.random() - 0.5);
         setPoll({ a: a!, b: b!, until: Date.now() + 8000 }); setPolled(true);
       }
-      if (finale) { setEnding(finale); setPhase("ended"); }
+      if (finale) { const vals = Object.values(susp); setOutcome(rankOutcome(seat, mySusp, vals.length ? Math.max(...vals) : 0, newHeat)); setEnding(finale); setPhase("ended"); }
       if (!isStar && shown + res.lines.length >= FREE_LINE_LIMIT) setTimeout(() => setPaywall(true), 900);
     } catch {
       toast.error(t("Không gửi được, thử lại nhé", "Couldn't send, try again"));
@@ -193,6 +214,7 @@ export function DramaRoom() {
     ];
     const pickS = secrets[Math.floor(Math.random() * secrets.length)];
     setSecret(pickS ? t(pickS[0], pickS[1]) : "");
+    setPanicAt(null); setSusp({}); setMySusp(30); setWildUsed([]); setOutcome(null);
     setLines([]); setHeat(10); setRound(0); setCrashed(false); setEnding(""); setPoll(null); setPolled(false); setChaosUsed([]); setPublished(false); setPaywall(false);
     try {
       const room = await startRoom({ data: { topic, cast: cast.map((p) => p.name) } });
@@ -209,6 +231,23 @@ export function DramaRoom() {
     return () => clearTimeout(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, star, busy, paywall, roomId, shown]);
+
+  // Pressure cooker: tick while a countdown runs; silence counts as guilt.
+  useEffect(() => {
+    if (panicAt === null) return;
+    const id = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() - panicAt >= PANIC_SECONDS * 1000) {
+        clearInterval(id); setPanicAt(null); setMySusp((v) => userSuspicionAfter(v, null));
+        setLines((l) => [...l, { id: ++seq, speaker: "", text: t("⏰ Bạn im lặng quá lâu… cả nhóm coi đó là thú nhận!", "⏰ You went silent too long… they're taking that as a confession!"), system: true }]);
+        burst("😤", 8);
+        void play({ chaos: "Người dùng im lặng 30 giây không trả lời — cả nhóm coi đó là có tật giật mình, dồn ép dữ dội hơn.", chaosHeat: 15 });
+      }
+    }, 250);
+    return () => clearInterval(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panicAt]);
+  const panicLeft = panicAt === null ? 0 : Math.max(0, PANIC_SECONDS - (now - panicAt) / 1000);
 
   async function unlock() {
     setBusy(true);
@@ -273,6 +312,12 @@ export function DramaRoom() {
         : <span className="drama-badge">👀 {Math.min(shown, FREE_LINE_LIMIT)}/{FREE_LINE_LIMIT}</span>}
       <button type="button" className="drama-x" aria-label={t("Rời phòng", "Leave room")} onClick={() => setPhase("lobby")}><X /></button>
     </header>
+    {star && <div className="drama-meters" aria-label={t("Đồng hồ nghi ngờ", "Suspicion meters")}>
+      {[...(seat === "me" ? [[t("Bạn", "You"), mySusp] as const] : []), ...active.map((n) => [n, susp[n] ?? 30] as const)].map(([n, v]) =>
+        <div key={n} className={`drama-meter ${v >= 70 ? "hot" : ""}`} role="meter" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={`${n} ${t("nghi ngờ", "suspicion")}`}>
+          <b>{n}</b><span><i style={{ width: `${v}%` }} /></span><em>{v}%</em>
+        </div>)}
+    </div>}
     <div className="drama-floaters" aria-hidden>{floaters.map((f) => <span key={f.id} style={{ left: `${f.x}%` }}>{f.e}</span>)}</div>
     <div className={`drama-feed ${paywall && !star ? "drama-feed-locked" : ""}`} ref={feed} aria-live="polite">
       <div className="drama-topic">☕ {topic}<br /><small>{rumor}</small></div>
@@ -296,10 +341,14 @@ export function DramaRoom() {
           <div>{[poll.a, poll.b].map((n) => <button key={n} type="button" onClick={() => setPoll({ ...poll, pick: n })}>{n}</button>)}</div>
           <span className="drama-poll-timer" style={{ animationDuration: `${Math.max(0, poll.until - Date.now())}ms` }} /></>}
     </div>}
-    {phase === "ended" ? <ShareCard t={t} cast={active} ending={ending} heat={heat} crashed={crashed} lines={lines} topic={topic} published={published}
+    {phase === "ended" ? <>{outcome && <div className="drama-outcome">{outcome.emoji} {t(outcome.vi, outcome.en)}</div>}<ShareCard t={t} cast={active} ending={ending} heat={heat} crashed={crashed} lines={lines} topic={topic} published={published}
         onPublish={async (headline, quote) => { const r = await publish({ data: { room_id: roomId, headline, quote, ending, heat } }); if (r.ok) { setPublished(true); toast.success(t("Đã đăng lên Bảng Bóc Phốt", "Posted to the Hall of Fame")); } }}
-        onAgain={() => { setPhase("lobby"); setTab("hall"); }} />
+        onAgain={() => { setPhase("lobby"); setTab("hall"); }} /></>
       : <footer className="drama-foot">
+        {panicAt !== null && star && <div className={`drama-panic ${panicLeft <= 10 ? "urgent" : ""}`} role="timer" aria-live="off">
+          <span>⏱️ {t("Trả lời ngay!", "Answer now!")} <b>{Math.ceil(panicLeft)}s</b> {panicLeft > PANIC_SECONDS - 10 ? t("· trả lời nhanh = đáng tin", "· fast = believable") : ""}</span>
+          <i style={{ width: `${(panicLeft / PANIC_SECONDS) * 100}%` }} />
+        </div>}
         <div className="drama-react">{REACTIONS.map((e) => <button key={e} type="button" aria-label={e} onClick={() => burst(e)}>{e}</button>)}</div>
         {!star ? <button type="button" className="drama-lockbar" onClick={() => setPaywall(true)}><Lock aria-hidden /> {t("Chỉ Nhân vật chính mới được chen vào — Mở khóa", "Only the Main Star can butt in — Unlock")}</button>
           : showFinale ? <div className="drama-cards">{SEAT_ENDINGS[seat].map((e) => <button key={e.id} type="button" disabled={busy} onClick={() => void play({ finale: e[lang] })}>{e.emoji} {e[lang]}</button>)}</div>
