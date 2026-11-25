@@ -145,3 +145,74 @@ export function parseRich(line: DramaLine): RichLine {
 
 /** The live crowd poll shows once, after the third round. */
 export function shouldPoll(round: number, polled: boolean) { return !polled && round >= 3; }
+
+// ---- Hot Seat structure: the user is always the main character ----
+/** "them" = the user's partner got caught; "me" = the user got caught two-timing/lying. */
+export type HotSeat = "them" | "me";
+export type DatingPref = "female" | "male";
+export type Scenario = { id: string; emoji: string; title: [string, string]; setup: [string, string] };
+
+export const SCENARIOS: Record<HotSeat, Scenario[]> = {
+  me: [
+    { id: "double-dinner", emoji: "🍷", title: ["Hẹn hai người một tối", "The double-booked dinner"], setup: ["Bạn nói với người yêu là đi tiếp khách, nhưng người kia đăng story bạn rót rượu cho họ ở nhà hàng Pháp lúc 9 giờ tối, còn gắn vị trí.", "You told your partner you had a client dinner, but your other date posted a story of you pouring them wine at a French restaurant at 9 PM — location tagged."] },
+    { id: "asleep", emoji: "😴", title: ["“Em ngủ rồi” nhưng đang online", "“Going to sleep” but online"], setup: ["10 giờ 30 bạn nhắn “ngủ đây, pin 1%”, nhưng 2 giờ sáng bạn bị thấy online Instagram và hồ sơ app hẹn hò vừa cập nhật vị trí.", "At 10:30 PM you texted “sleeping now, phone at 1%”, but at 2 AM you were active on Instagram and your dating-app profile just updated its distance."] },
+    { id: "wrong-name", emoji: "🗣️", title: ["Gọi nhầm tên", "Called them the wrong name"], setup: ["Trong một voice note ngọt ngào lúc 1 giờ sáng, bạn gọi người yêu bằng tên của người kia.", "In a sweet 1 AM voice note you called your partner by your other lover's name."] },
+    { id: "same-flowers", emoji: "💐", title: ["Hai bó hoa giống hệt", "Identical flower deliveries"], setup: ["Ngày lễ, bạn đặt hai bó hoa y hệt cùng một tiệm, cùng một tấm thiệp. Cả hai người đều đăng lên và nhận ra.", "On a holiday you ordered the same bouquet from the same shop with the same card. Both of them posted it and noticed."] },
+    { id: "second-phone", emoji: "📱", title: ["Điện thoại thứ hai", "The second phone"], setup: ["Lúc bạn đi tắm, người yêu nghe một chiếc điện thoại rung trong túi gym, tên lưu “Bảo hiểm xe 🚘” nhắn: “Nhớ môi anh/em quá”.", "While you showered, your partner heard a phone buzzing in your gym bag — a contact saved as “Car Insurance 🚘” texting “Miss your lips already”."] },
+    { id: "business-trip", emoji: "✈️", title: ["“Đi công tác” cuối tuần", "The weekend “business trip”"], setup: ["Bạn nói đi team-building ở Đà Nẵng, nhưng người yêu gặp người kia ở cổng sân bay, cầm vé đi cùng chuyến với bạn.", "You said you had a team-building trip in Da Nang, but your partner ran into your other lover at the airport gate holding a ticket for your flight."] },
+    { id: "camera-roll", emoji: "🖼️", title: ["Lộ ảnh trong cuộn camera", "The camera-roll slip"], setup: ["Bạn gửi ảnh chụp màn hình một meme nhưng quên cắt phần cuộn ảnh, lộ selfie của một người khác.", "You sent a meme screenshot but forgot to crop the camera roll, showing someone else's selfie."] },
+    { id: "grab-receipt", emoji: "🛵", title: ["Hóa đơn Grab 3 giờ sáng", "The 3 AM Grab receipt"], setup: ["Tài khoản Grab dùng chung cho thấy bạn được thả ở một chung cư lạ lúc 3 giờ 40 sáng và tới trưa mới rời đi.", "Your shared Grab account shows you were dropped at an unknown apartment at 3:40 AM and didn't leave until noon."] },
+    { id: "same-cafe", emoji: "☕", title: ["Hai người, một quán cà phê", "Two dates, one café"], setup: ["Bạn hẹn người này 2 giờ và người kia 3 giờ 30 ở cùng một quán, nhưng người đầu tới trễ và cả hai tới bàn cùng lúc.", "You booked one date at 2 PM and the other at 3:30 PM at the same café — the first ran late and both arrived at your table at once."] },
+    { id: "burner", emoji: "🕶️", title: ["Tài khoản clone thả tim", "The burner account"], setup: ["Bạn nói “ít dùng mạng xã hội”, nhưng tài khoản clone 0 bài đăng của bạn bị bắt gặp thả thính dưới ảnh nhiều người.", "You claim you “barely use social media”, but your 0-post burner account was caught leaving flirty comments on lots of photos."] },
+  ],
+  them: [
+    { id: "birthday", emoji: "🎂", title: ["Quên sinh nhật bạn", "Forgot your birthday"], setup: ["Người yêu bỏ lỡ bữa tối sinh nhật bạn và nói điện thoại hết pin, kẹt ở công ty tới nửa đêm.", "Your partner missed your birthday dinner and claims their phone died and they were stuck at work until midnight."] },
+    { id: "cousin", emoji: "👪", title: ["“Chỉ là em họ thôi”", "“Just my cousin”"], setup: ["Bạn thấy tin nhắn tình cảm lúc 3 giờ sáng. Người yêu nói đó chỉ là em họ ở Huế.", "You saw a romantic 3 AM text. Your partner says it's just a cousin from Hue."] },
+    { id: "grab-driver", emoji: "🛵", title: ["Thông báo từ “Tài xế Grab”", "The “Grab Driver” text"], setup: ["Một liên hệ tên “Tài xế Grab” nhắn tim lên màn hình khóa. Người yêu nói chỉ là shipper giao phở.", "A contact saved as “Grab Driver” sent a heart to their lock screen. Your partner says it was just the phở delivery."] },
+    { id: "lipstick", emoji: "💄", title: ["Vết son trên cổ áo", "Lipstick on the collar"], setup: ["Có vết son và mùi nước hoa lạ trên áo. Người yêu nói là mẹ ôm tạm biệt.", "There's lipstick and a strange perfume on their shirt. Your partner says their mom hugged them goodbye."] },
+    { id: "overtime", emoji: "💼", title: ["“Tăng ca ở công ty”", "“Working overtime”"], setup: ["Người yêu nói bị sếp dí làm báo cáo cả đêm, không thể nghe máy.", "Your partner says the boss dumped a report on them and they couldn't pick up all night."] },
+    { id: "dating-app", emoji: "📲", title: ["Vẫn còn trên app hẹn hò", "Still on the dating app"], setup: ["Bạn bè thấy hồ sơ hẹn hò của người yêu bạn. Họ nói đã xóa app từ lâu, chắc lỗi.", "A friend found your partner's dating profile. They say they deleted the app ages ago, must be a bug."] },
+    { id: "ex", emoji: "💔", title: ["Gặp lại người yêu cũ", "The secret ex hangout"], setup: ["Người yêu bị thấy đi với người cũ. Họ nói chỉ tình cờ gặp 5 phút để trả chìa khóa.", "Your partner was seen with their ex. They say it was a 5-minute run-in to return old keys."] },
+    { id: "close-friends", emoji: "📸", title: ["Story Close Friends giấu bạn", "The hidden Close Friends story"], setup: ["Người yêu đăng story Close Friends mà không cho bạn xem. Họ nói không biết tính năng đó hoạt động sao.", "Your partner posted a Close Friends story hidden from you. They say they don't even know how that feature works."] },
+    { id: "flight", emoji: "🎫", title: ["Vé máy bay bí ẩn", "The mystery flight ticket"], setup: ["Người yêu đi Đà Lạt cuối tuần, nói là về thăm bà ngoại bệnh.", "Your partner flew to Da Lat for the weekend, saying they were visiting a sick grandma."] },
+    { id: "money", emoji: "💸", title: ["Mượn tiền “khẩn cấp”", "The “emergency” loan"], setup: ["Người yêu mượn tiền bạn vì xe hư máy. Hôm sau có người thấy họ mua túi hiệu tặng ai đó.", "Your partner borrowed money from you because their motorbike broke. The next day someone saw them buying a designer bag for someone."] },
+  ],
+};
+
+/** Characters the user can date in this room. */
+export function castPool<T extends { gender: string }>(people: T[], pref: DatingPref) {
+  return people.filter((p) => p.gender === pref);
+}
+/** "them": 1 accused partner (+1 optional rival). "me": 2–3 lovers who found out about each other. */
+export function castLimits(seat: HotSeat) { return seat === "me" ? { min: 2, max: 3 } : { min: 1, max: 2 }; }
+
+export const SEAT_ENDINGS: Record<HotSeat, { id: string; emoji: string; vi: string; en: string }[]> = {
+  them: [
+    { id: "dump", emoji: "💔", vi: "Dọn đồ đi. Chia tay.", en: "Pack your bags. We're done." },
+    { id: "forgive", emoji: "😈", vi: "Tha, nhưng nộp điện thoại + bao 1 bữa 5 sao", en: "Forgiven — but I get your phone and a 5-star dinner" },
+    { id: "switch", emoji: "🔄", vi: "Thật ra… mình thích kẻ phá đám hơn", en: "Actually… I like the crasher better" },
+  ],
+  me: [
+    { id: "pickone", emoji: "💘", vi: "Chọn một người, xin lỗi người kia", en: "Choose one, apologise to the other" },
+    { id: "beg", emoji: "🥺", vi: "Quỳ xin cả hai tha thứ", en: "Beg both of them for forgiveness" },
+    { id: "ghost", emoji: "👻", vi: "Block cả nhóm và biến mất", en: "Block everyone and vanish" },
+  ],
+};
+
+/** Quick replies for the user, mapped to existing action weights so heat logic stays the same. */
+export const SEAT_MOVES: Record<HotSeat, { id: ActionId; emoji: string; vi: string; en: string }[]> = {
+  them: [
+    { id: "explain", emoji: "😤", vi: "Thôi xạo đi. Thật ra ở đâu?", en: "Cut the nonsense. Where were you really?" },
+    { id: "receipts", emoji: "📱", vi: "Đưa điện thoại đây", en: "Hand me your phone" },
+    { id: "redflag", emoji: "🚩", vi: "Nhìn nhịp tim của anh/em kìa", en: "Look at your heart rate right now" },
+    { id: "side", emoji: "🫣", vi: "Người đó là ai?", en: "Who is that person?" },
+    { id: "twist", emoji: "🌀", vi: "Mình biết hết rồi đó", en: "I already know everything" },
+  ],
+  me: [
+    { id: "explain", emoji: "💼", vi: "Đó chỉ là chuyện công việc!", en: "It was just work!" },
+    { id: "twist", emoji: "🌀", vi: "Hai người hiểu lầm rồi", en: "You both got it all wrong" },
+    { id: "receipts", emoji: "🙏", vi: "Thôi được, mình thú nhận…", en: "Fine… I'll confess" },
+    { id: "side", emoji: "🫣", vi: "Thật ra mình chọn…", en: "Honestly, I choose…" },
+    { id: "redflag", emoji: "🔄", vi: "Còn hai người thì sạch lắm à?", en: "And you two are so innocent?" },
+  ],
+};

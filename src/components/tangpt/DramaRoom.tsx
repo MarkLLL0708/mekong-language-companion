@@ -9,10 +9,11 @@ import { useMediaUrl, usePublishedPersonas, type PersonaRow } from "@/lib/tangpt
 import { dramaTurn, listHallOfFame, publishDramaRoom, startDramaRoom, unlockDramaRoom, voteDramaRoom } from "@/lib/drama.functions";
 import { getGiftWallet } from "@/lib/call-gifts.functions";
 import { voiceTts } from "@/lib/voice.functions";
+import { useProfile } from "@/lib/tangpt-profile";
 import {
-  ACTION_CARDS, CHAOS_CARDS, ENDINGS, FREE_LINE_LIMIT, MAX_CAST, MIN_CAST, PRESET_RUMORS, PRESET_TOPICS, REACTIONS, ROOM_UNLOCK_CREDITS,
-  canAct, isFinale, nextHeat, pickCrasher, pickSpeakers, redFlagScore, shouldCrash, shouldPoll,
-  type ActionId, type CastMember, type DramaRole, type RichLine, type RoomAccess,
+  CHAOS_CARDS, FREE_LINE_LIMIT, REACTIONS, ROOM_UNLOCK_CREDITS, SCENARIOS, SEAT_ENDINGS, SEAT_MOVES,
+  canAct, castLimits, castPool, isFinale, nextHeat, pickCrasher, pickSpeakers, redFlagScore, shouldCrash, shouldPoll,
+  type ActionId, type CastMember, type DatingPref, type HotSeat, type RichLine, type RoomAccess,
 } from "@/lib/drama";
 
 type Phase = "lobby" | "room" | "ended";
@@ -76,15 +77,17 @@ export function DramaRoom() {
   const [tab, setTab] = useState<"new" | "hall">("new");
   const [phase, setPhase] = useState<Phase>("lobby");
   const [picked, setPicked] = useState<string[]>([]);
-  const [role, setRole] = useState<DramaRole>("girlfriend");
-  const [topic, setTopic] = useState<string>(PRESET_TOPICS[0].vi);
-  const [rumor, setRumor] = useState<string>(PRESET_RUMORS[0].vi);
-  // Keep preset topic/rumor in the selected language when the user switches.
-  useEffect(() => {
-    const tp = PRESET_TOPICS.find((p) => p.vi === topic || p.en === topic); if (tp) setTopic(tp[lang]);
-    const rm = PRESET_RUMORS.find((p) => p.vi === rumor || p.en === rumor); if (rm) setRumor(rm[lang]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  const profile = useProfile();
+  const [pref, setPref] = useState<DatingPref | null>(null);
+  useEffect(() => { if (pref || !profile) return; if (profile.targetGender === "male" || profile.targetGender === "female") setPref(profile.targetGender); }, [profile, pref]);
+  const [seat, setSeat] = useState<HotSeat>("them");
+  const [scenarioId, setScenarioId] = useState<string>(SCENARIOS.them[0]!.id);
+  const scenario = SCENARIOS[seat].find((x) => x.id === scenarioId) ?? SCENARIOS[seat][0]!;
+  const li = lang === "en" ? 1 : 0;
+  const topic = `${scenario.emoji} ${scenario.title[li]}`;
+  const rumor = scenario.setup[li];
+  const limits = castLimits(seat);
+  const role = seat;
   const [lines, setLines] = useState<Line[]>([]);
   const [heat, setHeat] = useState(10);
   const [round, setRound] = useState(0);
@@ -124,9 +127,12 @@ export function DramaRoom() {
     setFloaters((f) => [...f, ...items]);
     setTimeout(() => setFloaters((f) => f.filter((x) => !items.includes(x))), 2200);
   };
-  const toggle = (slug: string) => setPicked((p) => p.includes(slug) ? p.filter((s) => s !== slug) : p.length >= MAX_CAST ? p : [...p, slug]);
+  const toggle = (slug: string) => setPicked((p) => p.includes(slug) ? p.filter((s) => s !== slug) : p.length >= limits.max ? p : [...p, slug]);
+  const pool = pref ? castPool(people.map((p) => ({ p, gender: p.persona_gender })), pref).map((x) => x.p) : [];
+  const chooseSeat = (s: HotSeat) => { setSeat(s); setScenarioId(SCENARIOS[s][0]!.id); setPicked((p) => p.slice(0, castLimits(s).max)); };
+  const choosePref = (g: DatingPref) => { setPref(g); setPicked([]); };
 
-  async function play(opts: { move?: string; actionId?: ActionId | null; target?: string | null; finale?: string; chaos?: string; chaosHeat?: number; room?: string; free?: boolean }) {
+  async function play(opts: { move?: string; actionId?: ActionId | null; target?: string | null; finale?: string; chaos?: string; chaosHeat?: number; room?: string; free?: boolean; opening?: boolean }) {
     const { move = "", actionId = null, target = null, finale = "", chaos = "" } = opts;
     const rid = opts.room ?? roomId;
     if (busy || !rid) return;
@@ -140,12 +146,14 @@ export function DramaRoom() {
       setShake(true); setTimeout(() => setShake(false), 600); burst("😱", 10);
     }
     const lastSpeakers = lines.filter((l) => !l.me && !l.system).slice(-2).map((l) => l.speaker);
-    const speakers = finale ? active : pickSpeakers(active, lastSpeakers, target);
+    const accused = seat === "them" ? cast[0]?.name ?? "" : "";
+    const speakers = finale || opts.opening ? (opts.opening && seat === "them" ? [accused] : active) : pickSpeakers(active, lastSpeakers, target ?? (seat === "them" && Math.random() < 0.6 ? accused : null));
     const history = [...lines, ...(move ? [{ id: 0, speaker: "Người dùng", text: move, me: true } as Line] : [])].filter((l) => !l.system).map((l) => ({ speaker: l.me ? "Người dùng" : l.speaker, text: l.text.slice(0, 400) }));
     try {
       const res = await turn({ data: {
         room_id: rid, cast: cast.map(toMember).concat(crashed && crasher ? [crasher] : []), speakers, topic, rumor, role, lang, heat: newHeat,
         history: history.slice(-20), userMove: move, chaos, crasher, crashNow, crasherSecret: secret, finale,
+        userGender: profile?.gender ?? "unspecified", accused, opening: !!opts.opening,
       } });
       if (res.blocked) { setPaywall(true); return; }
       if (!res.lines.length) toast.error(t("Cả nhóm im re… thử lại nhé", "Everyone went quiet… try again"));
@@ -173,14 +181,16 @@ export function DramaRoom() {
   async function start() {
     const c = pickCrasher(people.map(toMember), cast.map(toMember));
     setCrasher(c);
-    const victim = cast[Math.floor(Math.random() * cast.length)]!;
-    const secrets: [string, string][] = c ? [
-      [`${victim.name} vừa nói với bạn là độc thân, nhưng tối qua còn nhắn ${c.name} xin gặp`, `${victim.name} told YOU he's single, but was begging ${c.name} to meet up last night`],
-      [`${victim.name} gửi cho ${c.name} y chang đoạn tin nhắn ngọt ngào vừa gửi bạn`, `${victim.name} sent ${c.name} the exact same sweet paragraph he just sent YOU`],
-      [`${victim.name} hủy hẹn với bạn tuần trước để đi Đà Lạt với ${c.name}`, `${victim.name} cancelled on YOU last week to go to Da Lat with ${c.name}`],
-      [`${victim.name} cá cược với ${c.name} là sẽ "cưa đổ" bạn trong 1 tuần`, `${victim.name} bet ${c.name} he could win YOU over in one week`],
-      [`${c.name} là người yêu cũ mà ${victim.name} giấu bạn, và hai người vẫn chưa dứt`, `${c.name} is the ex ${victim.name} hid from YOU — and they never really ended it`],
-    ] : [];
+    const victim = cast[0]!;
+    const secrets: [string, string][] = !c ? [] : seat === "them" ? [
+      [`${c.name} có ảnh ${victim.name} đúng lúc ${victim.name} nói đang bận — và người đi cùng không phải bạn`, `${c.name} has a photo of ${victim.name} at the exact time they claimed to be busy — with someone who isn't you`],
+      [`${c.name} chính là người ${victim.name} gặp lén, và có cả tin nhắn chứng minh`, `${c.name} is the person ${victim.name} was secretly seeing — and has the texts to prove it`],
+      [`${c.name} là bạn thân của ${victim.name}, biết hết lý do ${victim.name} vừa bịa ra là giả`, `${c.name} is ${victim.name}'s best friend and knows the excuse is completely made up`],
+    ] : [
+      [`${c.name} cũng đang được bạn hẹn hò bí mật — bạn bắt cá tới ba tay`, `${c.name} is ALSO secretly dating you — you were juggling three people`],
+      [`${c.name} là bạn của bạn, có ảnh chụp màn hình bạn khoe đang hẹn hò cùng lúc nhiều người`, `${c.name} is your friend and has screenshots of you bragging about dating several people at once`],
+      [`${c.name} biết bạn cũng từng nói dối y chang với người yêu cũ`, `${c.name} knows you pulled the exact same lie on your ex`],
+    ];
     const pickS = secrets[Math.floor(Math.random() * secrets.length)];
     setSecret(pickS ? t(pickS[0], pickS[1]) : "");
     setLines([]); setHeat(10); setRound(0); setCrashed(false); setEnding(""); setPoll(null); setPolled(false); setChaosUsed([]); setPublished(false); setPaywall(false);
@@ -188,7 +198,7 @@ export function DramaRoom() {
       const room = await startRoom({ data: { topic, cast: cast.map((p) => p.name) } });
       setRoomId(room.room_id); setAccess(room.access); setUnlocked(room.unlocked); setPhase("room");
       if (room.access === "locked") { setPaywall(true); return; }
-      setTimeout(() => void play({ room: room.room_id, free: room.unlocked }), 50);
+      setTimeout(() => void play({ room: room.room_id, free: room.unlocked, opening: true }), 50);
     } catch { toast.error(t("Vui lòng đăng nhập để vào phòng", "Please sign in to start a room")); }
   }
 
@@ -207,7 +217,7 @@ export function DramaRoom() {
       if (!res.ok) { setBalance(res.balance ?? 0); toast(t("Chưa đủ xu — nạp 50.000đ để mở phòng", "Not enough credits — top up 50,000đ to unlock")); return; }
       setUnlocked(true); setAccess((a) => a === "pass" ? a : "paid"); setPaywall(false); burst("👑", 10);
       toast.success(t("Bạn giờ là Nhân vật chính! 👑", "You're the Main Star now! 👑"));
-      if (!lines.length) setTimeout(() => void play({ free: true }), 50);
+      if (!lines.length) setTimeout(() => void play({ free: true, opening: true }), 50);
     } catch { toast.error(t("Không mở khóa được, thử lại nhé", "Couldn't unlock, try again")); }
     finally { setBusy(false); }
   }
@@ -227,25 +237,28 @@ export function DramaRoom() {
     </div>
     {tab === "hall" ? <HallOfFame /> : <>
       <ol className="drama-steps" aria-label={t("Cách chơi", "How it works")}>
-        <li><b>1</b>{t("Chọn dàn cast", "Pick the cast")}</li>
-        <li><b>2</b>{t("Ném tin đồn", "Drop a rumor")}</li>
-        <li><b>3</b>{t("Xem họ giành bạn", "Watch them fight over you")}</li>
+        <li><b>1</b>{t("Bạn hẹn hò ai", "Who you date")}</li>
+        <li><b>2</b>{t("Ai bị bắt quả tang", "Who got caught")}</li>
+        <li><b>3</b>{t("Bạn là nhân vật chính", "You're the main character")}</li>
       </ol>
-      <p className="drama-plan">{t(`Miễn phí: 1 phòng/ngày, xem ${FREE_LINE_LIMIT} tin đầu. Nhân vật chính (${ROOM_UNLOCK_CREDITS} xu/phòng hoặc gói tháng) được chen vào, tung thẻ hỗn loạn và chọn cái kết.`, `Free: 1 room a day, watch the first ${FREE_LINE_LIMIT} messages. Main Star (${ROOM_UNLOCK_CREDITS} credits per room, or any monthly pass) can butt in, play chaos cards and choose the ending.`)}</p>
-      <h2>{t("Chọn dàn cast", "Pick your cast")} <small>{picked.length}/{MAX_CAST}</small></h2>
-      <div className="drama-pick">{all === null ? <p className="drama-loading">{t("Đang mời mọi người vào phòng…", "Getting everyone in the room…")}</p> : people.map((p) => <button key={p.slug} type="button" aria-pressed={picked.includes(p.slug)} onClick={() => toggle(p.slug)} className="drama-pick-item"><Face p={p} size={56} /><span>{p.name}</span></button>)}</div>
-      <h2>{t("Vai của bạn", "Your role")}</h2>
+      <p className="drama-plan">{t(`Miễn phí: 1 phòng/ngày, xem ${FREE_LINE_LIMIT} tin đầu. Nhân vật chính (${ROOM_UNLOCK_CREDITS} xu/phòng hoặc gói tháng) được trả lời, tung thẻ hỗn loạn và chọn cái kết.`, `Free: 1 room a day, watch the first ${FREE_LINE_LIMIT} messages. Main Star (${ROOM_UNLOCK_CREDITS} credits per room, or any monthly pass) can reply, play chaos cards and choose the ending.`)}</p>
+      <h2>{t("1. Bạn đang hẹn hò với…", "1. You're dating…")}</h2>
       <div className="drama-chips">
-        <button type="button" aria-pressed={role === "girlfriend"} onClick={() => setRole("girlfriend")}>💘 {t("Người được tranh giành", "The one they fight over")}</button>
-        <button type="button" aria-pressed={role === "detective"} onClick={() => setRole("detective")}>🔍 {t("Thám tử hóng biến", "Gossip detective")}</button>
+        <button type="button" aria-pressed={pref === "female"} onClick={() => choosePref("female")}>💃 {t("Con gái", "Women")}</button>
+        <button type="button" aria-pressed={pref === "male"} onClick={() => choosePref("male")}>🕺 {t("Con trai", "Men")}</button>
       </div>
-      <h2>{t("Chủ đề", "Topic")}</h2>
-      <div className="drama-chips">{PRESET_TOPICS.map((p) => <button key={p.id} type="button" aria-pressed={topic === p[lang]} onClick={() => setTopic(p[lang])}>{p[lang]}</button>)}</div>
-      <input className="drama-input" value={topic} maxLength={200} onChange={(e) => setTopic(e.target.value)} aria-label={t("Chủ đề tự viết", "Custom topic")} />
-      <h2>{t("Tin đồn mở màn", "Opening rumor")}</h2>
-      <div className="drama-chips">{PRESET_RUMORS.map((p) => <button key={p.id} type="button" aria-pressed={rumor === p[lang]} onClick={() => setRumor(p[lang])}>{p[lang]}</button>)}</div>
-      <input className="drama-input" value={rumor} maxLength={200} onChange={(e) => setRumor(e.target.value)} aria-label={t("Tin đồn tự viết", "Custom rumor")} />
-      <Button size="lg" className="drama-start" disabled={picked.length < MIN_CAST || !topic.trim()} onClick={() => void start()}><Sparkles aria-hidden /> {t("Bắt đầu drama", "Start the drama")}</Button>
+      <h2>{t("2. Ai bị bắt quả tang?", "2. Who got caught?")}</h2>
+      <div className="drama-chips">
+        <button type="button" aria-pressed={seat === "them"} onClick={() => chooseSeat("them")}>🕵️ {t("Người yêu mình", "My partner")}</button>
+        <button type="button" aria-pressed={seat === "me"} onClick={() => chooseSeat("me")}>🚨 {t("Chính mình!", "Me!")}</button>
+      </div>
+      <h2>{t("3. Chuyện gì đã xảy ra?", "3. What happened?")}</h2>
+      <div className="drama-chips">{SCENARIOS[seat].map((x) => <button key={x.id} type="button" aria-pressed={scenarioId === x.id} onClick={() => setScenarioId(x.id)}>{x.emoji} {x.title[li]}</button>)}</div>
+      <p className="drama-plan">{scenario.setup[li]}</p>
+      <h2>{seat === "them" ? t("4. Chọn người yêu bị bắt quả tang (+1 bạn thân nếu muốn)", "4. Pick your partner who got caught (+1 friend optional)") : t("4. Chọn 2–3 người yêu vừa phát hiện ra nhau", "4. Pick the 2–3 lovers who just found out")} <small>{picked.length}/{limits.max}</small></h2>
+      {!pref ? <p className="drama-loading">{t("Chọn bước 1 trước nhé", "Choose step 1 first")}</p>
+        : <div className="drama-pick">{all === null ? <p className="drama-loading">{t("Đang mời mọi người vào phòng…", "Getting everyone in the room…")}</p> : pool.map((p) => <button key={p.slug} type="button" aria-pressed={picked.includes(p.slug)} onClick={() => toggle(p.slug)} className="drama-pick-item"><Face p={p} size={56} /><span>{p.name}{seat === "them" && picked[0] === p.slug ? " 🚨" : ""}</span></button>)}</div>}
+      <Button size="lg" className="drama-start" disabled={!pref || picked.length < limits.min} onClick={() => void start()}><Sparkles aria-hidden /> {t("Bắt đầu drama", "Start the drama")}</Button>
     </>}
   </div>;
 
@@ -289,15 +302,15 @@ export function DramaRoom() {
       : <footer className="drama-foot">
         <div className="drama-react">{REACTIONS.map((e) => <button key={e} type="button" aria-label={e} onClick={() => burst(e)}>{e}</button>)}</div>
         {!star ? <button type="button" className="drama-lockbar" onClick={() => setPaywall(true)}><Lock aria-hidden /> {t("Chỉ Nhân vật chính mới được chen vào — Mở khóa", "Only the Main Star can butt in — Unlock")}</button>
-          : showFinale ? <div className="drama-cards">{ENDINGS[role].map((e) => <button key={e.id} type="button" disabled={busy} onClick={() => void play({ finale: e[lang] })}>{e.emoji} {e[lang]}</button>)}</div>
+          : showFinale ? <div className="drama-cards">{SEAT_ENDINGS[seat].map((e) => <button key={e.id} type="button" disabled={busy} onClick={() => void play({ finale: e[lang] })}>{e.emoji} {e[lang]}</button>)}</div>
           : <>
             <div className="drama-tray-tabs" role="tablist">
               <button type="button" role="tab" aria-selected={tray === "actions"} onClick={() => setTray("actions")}>{t("Hành động", "Moves")}</button>
               <button type="button" role="tab" aria-selected={tray === "chaos"} onClick={() => setTray("chaos")}>🃏 {t("Thẻ hỗn loạn", "Chaos cards")} <small>{CHAOS_CARDS.length - chaosUsed.length}</small></button>
             </div>
-            {tray === "actions" ? <div className="drama-cards">{ACTION_CARDS.map((a) => <button key={a.id} type="button" disabled={busy} onClick={() => {
+            {tray === "actions" ? <div className="drama-cards">{SEAT_MOVES[seat].map((a) => <button key={a.id} type="button" disabled={busy} onClick={() => {
                 const target = active[Math.floor(Math.random() * active.length)] ?? null;
-                void play({ move: a.id === "side" && target ? `${a[lang]} ${target}` : a.id === "explain" && target ? `${target}, ${a[lang]}` : a[lang], actionId: a.id, target });
+                void play({ move: a.id === "side" && target ? `${a[lang]} ${target}` : a[lang], actionId: a.id, target: seat === "them" ? cast[0]?.name ?? target : target });
               }}>{a.emoji} {a[lang]}</button>)}</div>
               : <div className="drama-cards chaos">{CHAOS_CARDS.map((c) => <button key={c.id} type="button" disabled={busy || chaosUsed.includes(c.id)} onClick={() => {
                 const target = active[Math.floor(Math.random() * active.length)] ?? null;
@@ -306,7 +319,7 @@ export function DramaRoom() {
                 void play({ chaos: `${c.prompt}${target ? ` (nhắm vào ${target})` : ""}`, chaosHeat: c.heat, target });
               }}>{c.emoji} {c[lang]}</button>)}</div>}
             <form className="drama-compose" onSubmit={(e) => { e.preventDefault(); const v = draft.trim(); if (!v) return; setDraft(""); const target = active.find((n) => v.toLowerCase().includes(n.toLowerCase())) ?? null; void play({ move: v, target }); }}>
-              <input value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder={t("Chen vào: “Cái gì?!”", "Butt in: “WHAT?!”")} aria-label={t("Tin nhắn", "Message")} />
+              <input value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder={seat === "me" ? t("Giải thích đi…", "Explain yourself…") : t("“Bạn đang nói dối!”", "“You're lying!”")} aria-label={t("Tin nhắn", "Message")} />
               <button type="submit" disabled={busy || !draft.trim()} aria-label={t("Gửi", "Send")}><Send /></button>
             </form>
           </>}
