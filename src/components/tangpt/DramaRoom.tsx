@@ -1,3 +1,4 @@
+import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PANIC_SECONDS, needsPanic, rankOutcome, rollWildcard, suspicionAfter, userSuspicionAfter, type Outcome } from "@/lib/drama-intensity";
 import { Link } from "@tanstack/react-router";
@@ -94,6 +95,7 @@ export function DramaRoom() {
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const [crasher, setCrasher] = useState<CastMember | null>(null);
   const [crashed, setCrashed] = useState(false);
   const [secret, setSecret] = useState("");
@@ -302,7 +304,7 @@ export function DramaRoom() {
   </div>;
 
   const crasherRow = crasher ? bySlug.get(crasher.slug) : undefined;
-  return <div className={`drama-room ${shake ? "drama-shake" : ""}`}>
+  return <RoomFocus><div className={`drama-room ${shake ? "drama-shake" : ""}`}>
     <header className="drama-head">
       <div className="drama-stack">{cast.map((c) => <Face key={c.slug} p={c} size={34} />)}{crashed && <Face p={crasherRow} size={34} />}</div>
       <div className="drama-heat" role="meter" aria-valuenow={heat} aria-valuemin={0} aria-valuemax={100} aria-label={t("Độ nóng", "Heat")}>
@@ -349,8 +351,8 @@ export function DramaRoom() {
           <span>⏱️ {t("Trả lời ngay!", "Answer now!")} <b>{Math.ceil(panicLeft)}s</b> {panicLeft > PANIC_SECONDS - 10 ? t("· trả lời nhanh = đáng tin", "· fast = believable") : ""}</span>
           <i style={{ width: `${(panicLeft / PANIC_SECONDS) * 100}%` }} />
         </div>}
-        <div className="drama-react">{REACTIONS.map((e) => <button key={e} type="button" aria-label={e} onClick={() => burst(e)}>{e}</button>)}</div>
-        {!star ? <button type="button" className="drama-lockbar" onClick={() => setPaywall(true)}><Lock aria-hidden /> {t("Chỉ Nhân vật chính mới được chen vào — Mở khóa", "Only the Main Star can butt in — Unlock")}</button>
+        {emojiOpen && <div className="drama-react">{REACTIONS.map((e) => <button key={e} type="button" aria-label={e} onClick={() => burst(e)}>{e}</button>)}</div>}
+        {!star ? <><button type="button" className="drama-emoji-toggle solo" aria-label={t("Thả cảm xúc", "React")} aria-expanded={emojiOpen} onClick={() => setEmojiOpen((o) => !o)}>😂</button><button type="button" className="drama-lockbar" onClick={() => setPaywall(true)}><Lock aria-hidden /> {t("Chỉ Nhân vật chính mới được chen vào — Mở khóa", "Only the Main Star can butt in — Unlock")}</button></>
           : showFinale ? <div className="drama-cards">{SEAT_ENDINGS[seat].map((e) => <button key={e.id} type="button" disabled={busy} onClick={() => void play({ finale: e[lang] })}>{e.emoji} {e[lang]}</button>)}</div>
           : <>
             <div className="drama-tray-tabs" role="tablist">
@@ -368,7 +370,8 @@ export function DramaRoom() {
                 void play({ chaos: `${c.prompt}${target ? ` (nhắm vào ${target})` : ""}`, chaosHeat: c.heat, target });
               }}>{c.emoji} {c[lang]}</button>)}</div>}
             <form className="drama-compose" onSubmit={(e) => { e.preventDefault(); const v = draft.trim(); if (!v) return; setDraft(""); const target = active.find((n) => v.toLowerCase().includes(n.toLowerCase())) ?? null; void play({ move: v, target }); }}>
-              <input value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder={seat === "me" ? t("Giải thích đi…", "Explain yourself…") : t("“Bạn đang nói dối!”", "“You're lying!”")} aria-label={t("Tin nhắn", "Message")} />
+              <button type="button" className="drama-emoji-toggle" aria-label={t("Thả cảm xúc", "React")} aria-expanded={emojiOpen} onClick={() => setEmojiOpen((o) => !o)}>😂</button>
+              <textarea rows={1} value={draft} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder={seat === "me" ? t("Giải thích đi…", "Explain yourself…") : t("“Bạn đang nói dối!”", "“You're lying!”")} aria-label={t("Tin nhắn", "Message")} />
               <button type="submit" disabled={busy || !draft.trim()} aria-label={t("Gửi", "Send")}><Send /></button>
             </form>
           </>}
@@ -392,7 +395,7 @@ export function DramaRoom() {
         <Button asChild variant="outline" size="lg" className="w-full"><Link to="/app/credits">{t("Gói tháng: drama không giới hạn", "Monthly pass: unlimited drama")}</Link></Button>
       </div>
     </div>}
-  </div>;
+  </div></RoomFocus>;
 }
 
 type HallRow = { id: string; headline: string; quote: string; ending: string; heat: number; votes: number; cast_names: string[]; created_at: string };
@@ -456,4 +459,14 @@ function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, m
     if (g.measureText(test).width > max && line) { g.fillText(line, x, yy); line = w; yy += lh; } else line = test;
   }
   if (line) g.fillText(line, x, yy);
+}
+
+
+/** Full-screen focus while a room is live: hides the app's bottom navigation. */
+function RoomFocus({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    document.body.classList.add("drama-focus");
+    return () => document.body.classList.remove("drama-focus");
+  }, []);
+  return <>{children}</>;
 }

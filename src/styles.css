@@ -1123,3 +1123,23 @@ input,textarea,select{font-size:16px;max-width:100%}
 .drama-panic.urgent i{background:color-mix(in oklch,var(--destructive) 35%,transparent)}
 .drama-outcome{margin:12px auto 0;padding:8px 16px;border-radius:999px;background:var(--gradient-accent);color:var(--primary-foreground);font-weight:800;text-align:center;width:fit-content}
 @media (prefers-reduced-motion:reduce){.drama-panic.urgent,.drama-meter.hot i{animation:none}}
+
+/* Drama Room: full-screen focus layout */
+body.drama-focus .bottom-nav{display:none}
+body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max-width:none;background:var(--background);padding-top:env(safe-area-inset-top)}
+@media (min-width:900px){body.drama-focus .drama-room{position:relative;inset:auto;z-index:auto;height:calc(100dvh - 90px);max-width:720px}}
+.drama-head{padding:6px 10px;gap:8px}
+.drama-meters{padding:4px 10px;gap:6px;scrollbar-width:none}
+.drama-meter{min-width:0;grid-template-columns:auto 44px auto;gap:4px;padding:3px 8px;border-radius:999px;background:var(--muted);font-size:.68rem}
+.drama-meter b{grid-column:auto}
+.drama-feed{min-height:0}
+.drama-foot{gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.drama-react{overflow-x:auto;scrollbar-width:none}
+.drama-compose{align-items:flex-end}
+.drama-compose textarea{flex:1;min-height:48px;max-height:120px;resize:none;border-radius:22px;border:1px solid var(--border);background:var(--background);padding:12px 16px;font-size:1rem;line-height:1.4;field-sizing:content}
+.drama-compose>button[type=submit]{width:48px;height:48px;flex:none}
+.drama-emoji-toggle{width:48px;height:48px;flex:none;border-radius:50%;font-size:1.3rem;background:var(--muted);display:grid;place-items:center}
+.drama-emoji-toggle[aria-expanded=true]{background:color-mix(in oklab,var(--primary) 25%,var(--muted))}
+.drama-foot:has(.drama-emoji-toggle.solo){flex-direction:row;flex-wrap:wrap;align-items:center}
+.drama-foot:has(.drama-emoji-toggle.solo) .drama-lockbar{flex:1}
+.drama-foot:has(.drama-emoji-toggle.solo) .drama-react{flex-basis:100%;order:-1}
