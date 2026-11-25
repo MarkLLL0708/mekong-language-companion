@@ -1,0 +1,100 @@
+// Drama Room engine (AgentVerse-style director): pure logic, shared by UI, server and tests.
+export type DramaRole = "girlfriend" | "detective";
+export type DramaLine = { speaker: string; text: string; emoji?: string };
+export type CastMember = { slug: string; name: string; gender: string; personality: string; city: string };
+
+export const MIN_CAST = 2;
+export const MAX_CAST = 5;
+export const CRASH_HEAT = 70;
+export const MAX_ROUNDS = 8;
+
+export const PRESET_TOPICS = [
+  { id: "movie", vi: "Ai được đưa em đi xem phim tối nay?", en: "Who gets to take me to the movies tonight?" },
+  { id: "dalat", vi: "Ai được đi Đà Lạt cuối tuần với em?", en: "Who gets the Da Lat weekend trip with me?" },
+  { id: "birthday", vi: "Ai quên sinh nhật em năm ngoái?", en: "Who forgot my birthday last year?" },
+  { id: "phone", vi: "Ai đang giấu điện thoại thứ hai?", en: "Who is hiding a second phone?" },
+] as const;
+
+export const PRESET_RUMORS = [
+  { id: "gfs", vi: "Nghe nói có người đang quen 3 cô cùng lúc 👀", en: "Rumor: someone is dating 3 girls at once 👀" },
+  { id: "ex", vi: "Có người vẫn nhắn tin cho người yêu cũ lúc 2h sáng", en: "Someone still texts their ex at 2 AM" },
+  { id: "money", vi: "Có người mượn tiền rồi lặn mất tăm", en: "Someone borrowed money and ghosted" },
+  { id: "fake", vi: "Có người khoe xe sang nhưng là xe thuê", en: "Someone flexes a rented luxury car" },
+] as const;
+
+export const ACTION_CARDS = [
+  { id: "explain", emoji: "😤", vi: "Giải thích ngay!", en: "Explain yourself!", heat: 12 },
+  { id: "receipts", emoji: "🧾", vi: "Đưa bằng chứng ra", en: "Show the receipts", heat: 18 },
+  { id: "redflag", emoji: "🚩", vi: "Red flag!", en: "Red flag!", heat: 10 },
+  { id: "side", emoji: "🫣", vi: "Em đứng về phía…", en: "I'm siding with…", heat: 15 },
+  { id: "twist", emoji: "🌀", vi: "Tung tin đồn mới", en: "Drop a new rumor", heat: 20 },
+] as const;
+export type ActionId = (typeof ACTION_CARDS)[number]["id"];
+
+export const REACTIONS = ["🔥", "🚩", "☕", "🤡", "😱", "💅"] as const;
+
+/** Heat after a round: action weight + base escalation, capped 0..100. */
+export function nextHeat(heat: number, actionId?: ActionId | null, typed = false) {
+  const card = ACTION_CARDS.find((a) => a.id === actionId);
+  const bump = (card?.heat ?? 0) + (typed ? 8 : 0) + 6;
+  return Math.max(0, Math.min(100, heat + bump));
+}
+
+/** A hidden crasher joins once heat crosses the threshold, only once per room. */
+export function shouldCrash(heat: number, crashed: boolean, hasCrasher: boolean) {
+  return hasCrasher && !crashed && heat >= CRASH_HEAT;
+}
+
+/** Director picks who speaks next: the accused/called-out first, then the hottest rival; never strict round-robin. */
+export function pickSpeakers(cast: string[], lastSpeakers: string[], target?: string | null, rand: () => number = Math.random) {
+  if (!cast.length) return [];
+  const first = target && cast.includes(target) ? target : cast.filter((c) => !lastSpeakers.includes(c))[0] ?? cast[0]!;
+  const others = cast.filter((c) => c !== first);
+  const count = Math.min(others.length, cast.length >= 4 ? 2 : 1);
+  const shuffled = [...others].sort(() => rand() - 0.5);
+  return [first, ...shuffled.slice(0, count)];
+}
+
+export function isFinale(round: number, heat: number) {
+  return round >= MAX_ROUNDS || heat >= 100;
+}
+
+export const ENDINGS = {
+  girlfriend: [
+    { id: "pick", emoji: "💘", vi: "Chọn người thắng", en: "Pick a winner" },
+    { id: "dumpall", emoji: "💅", vi: "Đá hết, đăng story rồi đi", en: "Dump them all & post it" },
+    { id: "teamup", emoji: "👯", vi: "Về phe kẻ phá đám", en: "Team up with the crasher" },
+  ],
+  detective: [
+    { id: "clown", emoji: "🤡", vi: "Phong danh hiệu Clown", en: "Crown the clown" },
+    { id: "liar", emoji: "🚩", vi: "Lật mặt kẻ nói dối", en: "Expose the liar" },
+    { id: "dumpall", emoji: "💅", vi: "Block cả nhóm", en: "Block the whole group" },
+  ],
+} as const;
+
+/** Pick a crasher outside the cast, preferring the opposite gender of the first contender to make it messy. */
+export function pickCrasher(all: CastMember[], cast: CastMember[], rand: () => number = Math.random): CastMember | null {
+  const ids = new Set(cast.map((c) => c.slug));
+  const pool = all.filter((p) => !ids.has(p.slug));
+  if (!pool.length) return null;
+  const lead = cast[0]?.gender;
+  const opposite = pool.filter((p) => p.gender && p.gender !== lead);
+  const list = opposite.length ? opposite : pool;
+  return list[Math.floor(rand() * list.length)] ?? null;
+}
+
+export function redFlagScore(heat: number, crashed: boolean) {
+  return Math.min(10, Math.round((heat / 10 + (crashed ? 1.5 : 0)) * 10) / 10);
+}
+
+/** Parse "Name: text" lines from the model into speaker lines limited to known names. */
+export function parseLines(raw: string, names: string[]): DramaLine[] {
+  const out: DramaLine[] = [];
+  for (const line of raw.split(/\n+/)) {
+    const m = line.replace(/[*#_`]/g, "").match(/^\s*([^:：]{1,30})[:：]\s*(.+)$/);
+    if (!m) continue;
+    const who = names.find((n) => n.toLowerCase() === m[1]!.trim().toLowerCase());
+    if (who && m[2]!.trim()) out.push({ speaker: who, text: m[2]!.trim().slice(0, 280) });
+  }
+  return out.slice(0, 5);
+}

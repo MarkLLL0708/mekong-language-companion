@@ -932,3 +932,56 @@ input,textarea,select{font-size:16px;max-width:100%}
 .hero-face:focus-visible{outline:2px solid var(--primary);outline-offset:4px;border-radius:12px}
 .vc-status{left:auto;max-width:calc(100% - 80px);white-space:nowrap}
 .vc-you{top:64px;bottom:auto;width:72px;height:100px}
+/* Drama Room */
+.drama-lobby{padding:20px 16px 120px;max-width:720px;margin:0 auto}
+.drama-lobby h1{display:flex;align-items:center;gap:8px;font-size:1.6rem;font-weight:800}
+.drama-lobby h1 svg{color:var(--primary)}
+.drama-lobby h2{margin:20px 0 8px;font-weight:700;display:flex;gap:8px;align-items:baseline}
+.drama-lobby h2 small{color:var(--muted-foreground);font-weight:500}
+.drama-sub{color:var(--muted-foreground);margin-top:4px}
+.drama-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
+.drama-pick-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:14px;border:2px solid transparent;min-height:44px;font-size:.8rem}
+.drama-pick-item[aria-pressed=true]{border-color:var(--primary);background:color-mix(in oklab,var(--primary) 14%,transparent)}
+.drama-face{border-radius:50%;object-fit:cover;flex:none;background:var(--muted)}
+.drama-face-ph{display:grid;place-items:center;font-weight:700}
+.drama-chips{display:flex;flex-wrap:wrap;gap:8px}
+.drama-chips button,.drama-cards button{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:.88rem;text-align:left}
+.drama-chips button[aria-pressed=true]{border-color:var(--primary);background:color-mix(in oklab,var(--primary) 18%,var(--card))}
+.drama-input{margin-top:8px;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--border);background:var(--background);padding:0 12px}
+.drama-start{margin-top:24px;width:100%;min-height:52px}
+.drama-room{position:relative;display:flex;flex-direction:column;height:calc(100dvh - 140px);max-width:720px;margin:0 auto;overflow:hidden}
+.drama-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.drama-stack{display:flex}.drama-stack>*{margin-left:-8px;border:2px solid var(--background)}.drama-stack>*:first-child{margin-left:0}
+.drama-heat{position:relative;flex:1;height:22px;border-radius:999px;background:var(--muted);overflow:hidden}
+.drama-heat span{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,oklch(.8 .15 80),oklch(.62 .24 20));transition:width .6s}
+.drama-heat em{position:relative;font-style:normal;font-size:.75rem;font-weight:700;padding-left:8px;line-height:22px}
+.drama-x{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.drama-feed{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.drama-topic{align-self:center;text-align:center;font-weight:700;padding:10px 14px;border-radius:14px;background:var(--muted);max-width:90%}
+.drama-topic small{font-weight:400;color:var(--muted-foreground)}
+.drama-msg{display:flex;gap:8px;align-items:flex-end;max-width:85%;animation:drama-in .3s ease-out}
+.drama-msg div{background:var(--card);border:1px solid var(--border);border-radius:16px 16px 16px 4px;padding:6px 12px}
+.drama-msg strong{font-size:.75rem;color:var(--primary)}.drama-msg p{margin:0}
+.drama-msg.me{align-self:flex-end}.drama-msg.me div{background:var(--primary);color:var(--primary-foreground);border-radius:16px 16px 4px 16px}.drama-msg.me strong{color:inherit;opacity:.8}
+.drama-system{align-self:center;font-weight:700;font-size:.85rem;padding:8px 14px;border-radius:999px;background:color-mix(in oklab,var(--destructive) 22%,transparent);animation:drama-in .4s}
+.drama-typing{color:var(--muted-foreground);font-size:.85rem;font-style:italic}
+.drama-foot{border-top:1px solid var(--border);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.drama-react{display:flex;gap:4px;justify-content:space-between}.drama-react button{min-width:44px;min-height:44px;font-size:1.3rem;border-radius:50%}
+.drama-cards{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.drama-cards button{white-space:nowrap;flex:none}
+.drama-cards button:disabled{opacity:.5}
+.drama-compose{display:flex;gap:8px}.drama-compose input{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--border);background:var(--background);padding:0 14px}
+.drama-compose button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:var(--primary-foreground)}
+.drama-floaters{position:absolute;inset:0;pointer-events:none;z-index:5}
+.drama-floaters span{position:absolute;bottom:120px;font-size:2rem;animation:drama-float 2.2s ease-out forwards}
+.drama-shake{animation:drama-shake .5s}
+.drama-end{padding:12px;border-top:1px solid var(--border)}
+.drama-card{border-radius:18px;padding:18px;background:linear-gradient(150deg,var(--card),color-mix(in oklab,var(--destructive) 25%,var(--card)));border:1px solid var(--border)}
+.drama-card-tag{font-size:.75rem;font-weight:800;letter-spacing:.1em;color:var(--destructive)}
+.drama-card h3{font-size:1.2rem;font-weight:800;margin:6px 0}
+.drama-card blockquote{font-style:italic;margin:8px 0}.drama-card cite{font-style:normal;color:var(--muted-foreground)}
+.drama-score{font-weight:800}
+.drama-end-actions{display:flex;gap:8px;margin-top:10px}.drama-end-actions>*{flex:1;min-height:44px}
+@keyframes drama-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes drama-float{to{transform:translateY(-320px) scale(1.4);opacity:0}}
+@keyframes drama-shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.drama-msg,.drama-system,.drama-shake,.drama-floaters span{animation:none}}

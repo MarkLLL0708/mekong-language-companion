@@ -19,6 +19,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAiRouteImport } from './routes/app.ai'
 import { Route as AppCreditsRouteImport } from './routes/app.credits'
+import { Route as AppDramaRouteImport } from './routes/app.drama'
 import { Route as AppHistoryRouteImport } from './routes/app.history'
 import { Route as AppMeRouteImport } from './routes/app.me'
 import { Route as ApiPublicBankTransferRouteImport } from './routes/api/public/bank-transfer'
@@ -87,6 +88,11 @@ const AppAiRoute = AppAiRouteImport.update({
 const AppCreditsRoute = AppCreditsRouteImport.update({
   id: '/credits',
   path: '/credits',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDramaRoute = AppDramaRouteImport.update({
+  id: '/drama',
+  path: '/drama',
   getParentRoute: () => AppRoute,
 } as any)
 const AppHistoryRoute = AppHistoryRouteImport.update({
@@ -200,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/app/ai': typeof AppAiRoute
   '/app/credits': typeof AppCreditsRoute
+  '/app/drama': typeof AppDramaRoute
   '/app/history': typeof AppHistoryRoute
   '/app/me': typeof AppMeRoute
   '/app/': typeof AppIndexRoute
@@ -230,6 +237,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/app/ai': typeof AppAiRoute
   '/app/credits': typeof AppCreditsRoute
+  '/app/drama': typeof AppDramaRoute
   '/app/history': typeof AppHistoryRoute
   '/app/me': typeof AppMeRoute
   '/app': typeof AppIndexRoute
@@ -262,6 +270,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/app/ai': typeof AppAiRoute
   '/app/credits': typeof AppCreditsRoute
+  '/app/drama': typeof AppDramaRoute
   '/app/history': typeof AppHistoryRoute
   '/app/me': typeof AppMeRoute
   '/app/': typeof AppIndexRoute
@@ -295,6 +304,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/app/ai'
     | '/app/credits'
+    | '/app/drama'
     | '/app/history'
     | '/app/me'
     | '/app/'
@@ -325,6 +335,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/app/ai'
     | '/app/credits'
+    | '/app/drama'
     | '/app/history'
     | '/app/me'
     | '/app'
@@ -356,6 +367,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/app/ai'
     | '/app/credits'
+    | '/app/drama'
     | '/app/history'
     | '/app/me'
     | '/app/'
@@ -466,6 +478,13 @@ declare module '@tanstack/react-router' {
       path: '/credits'
       fullPath: '/app/credits'
       preLoaderRoute: typeof AppCreditsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/drama': {
+      id: '/app/drama'
+      path: '/drama'
+      fullPath: '/app/drama'
+      preLoaderRoute: typeof AppDramaRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/history': {
@@ -607,6 +626,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAiRoute: typeof AppAiRoute
   AppCreditsRoute: typeof AppCreditsRoute
+  AppDramaRoute: typeof AppDramaRoute
   AppHistoryRoute: typeof AppHistoryRoute
   AppMeRoute: typeof AppMeRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -624,6 +644,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAiRoute: AppAiRoute,
   AppCreditsRoute: AppCreditsRoute,
+  AppDramaRoute: AppDramaRoute,
   AppHistoryRoute: AppHistoryRoute,
   AppMeRoute: AppMeRoute,
   AppIndexRoute: AppIndexRoute,

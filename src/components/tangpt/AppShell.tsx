@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, History, Home, Lightbulb, MessageCircle, Radio, UserRound } from "lucide-react";
+import { ArrowLeft, Flame, History, Home, Lightbulb, MessageCircle, Radio, UserRound } from "lucide-react";
 import { LangToggle, useLang } from "./Language";
 import { Button } from "@/components/ui/button";
 import { companionGenderMix, navLabel, relativeTime, useCompanions } from "@/lib/tangpt-companions";
@@ -11,6 +11,7 @@ import { LegalFooter } from "./LegalFooter";
 const companionItems = [
   { to: "/app/ai", icon: MessageCircle, vi: "Bạn gái AI", en: "AI girlfriend", exact: false },
   { to: "/app/live", icon: Radio, vi: "Live", en: "Live", exact: false },
+  { to: "/app/drama", icon: Flame, vi: "Drama", en: "Drama", exact: false },
   { to: "/app/me", icon: UserRound, vi: "Tôi", en: "Me", exact: false },
 ] as const;
 
@@ -21,6 +22,7 @@ const items = REPLY_HELPER_ENABLED
       { to: "/app/history", icon: History, vi: "Lịch sử", en: "History", exact: false } as const,
       companionItems[1],
       companionItems[2],
+      companionItems[3],
     ]
   : companionItems;
 
