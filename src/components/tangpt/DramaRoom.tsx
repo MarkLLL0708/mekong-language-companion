@@ -15,11 +15,11 @@ import { useProfile } from "@/lib/tangpt-profile";
 import {
   CHAOS_CARDS, FREE_LINE_LIMIT, REACTIONS, ROOM_UNLOCK_CREDITS, SCENARIOS, SEAT_ENDINGS, SEAT_MOVES,
   canAct, castLimits, castPool, isFinale, nextHeat, pickCrasher, pickSpeakers, redFlagScore, shouldCrash, shouldPoll,
-  type ActionId, type CastMember, type DatingPref, type HotSeat, type RichLine, type RoomAccess,
+  type ActionId, type CastMember, type DatingPref, type HotSeat, type RichLine, type EvidenceKind, type RoomAccess,
 } from "@/lib/drama";
 
 type Phase = "lobby" | "room" | "ended";
-type Line = Partial<RichLine> & { speaker: string; text: string; id: number; me?: boolean; system?: boolean; burn?: boolean };
+type Line = Partial<RichLine> & { speaker: string; text: string; id: number; me?: boolean; system?: boolean; burn?: boolean; wild?: { kind: EvidenceKind; caption: string } };
 type Poll = { a: string; b: string; pick?: string; until: number };
 let seq = 0;
 
@@ -55,17 +55,31 @@ function VoiceBurn({ text, p }: { text: string; p?: PersonaRow | undefined }) {
   </button>;
 }
 
-function Evidence({ e, locked }: { e: NonNullable<RichLine["evidence"]>; locked: boolean }) {
+export function ProofCard({ kind, caption, who, locked = false }: { kind: EvidenceKind; caption: string; who?: string; locked?: boolean }) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
-  const label = e.kind === "grab" ? t("Hóa đơn Grab bị lộ", "Leaked Grab receipt") : e.kind === "story" ? t("Story Close Friends", "Close Friends story") : t("Ghi âm bị lộ", "Leaked voice note");
-  const icon = e.kind === "grab" ? "🛵" : e.kind === "story" ? "📸" : "🎙️";
-  return <button type="button" className={`drama-evidence ${open && !locked ? "open" : ""}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-    <span className="drama-evidence-kind">{icon} {label}</span>
-    <span className={`drama-evidence-body ${locked || !open ? "blurred" : ""}`}>{e.caption}</span>
-    <small>{locked ? <><Lock className="inline size-3" aria-hidden /> {t("Chỉ Nhân vật chính xem được", "Main Star only")}</> : open ? t("Chạm để ẩn", "Tap to hide") : t("Chạm để xem", "Tap to reveal")}</small>
+  const hidden = locked || !open;
+  const time = (caption.match(/\d{1,2}[:h]\d{2}(\s?(AM|PM|sáng|tối|đêm))?/i)?.[0]) ?? "02:14";
+  const body = <span className={`proof-body ${hidden ? "blurred" : ""}`}>
+    {kind === "grab" && <><span className="proof-grab-top">Grab<small>{t("Hóa đơn chuyến đi", "Trip receipt")}</small></span>
+      <span className="proof-row"><i className="dot green" />{t("Điểm đón", "Pickup")} · {time}</span>
+      <span className="proof-row strong"><i className="dot red" />{caption}</span>
+      <span className="proof-row total"><span>{t("Tổng", "Total")}</span><b>142.000đ</b></span></>}
+    {kind === "story" && <><span className="proof-ig-top"><span className="proof-ig-ring">{who?.[0] ?? "?"}</span><b>{who ?? "story"}</b><em>{t("Bạn thân", "Close Friends")}</em><small>2h</small></span>
+      <span className="proof-ig-photo">📸<span>{caption}</span></span></>}
+    {kind === "voice" && <><span className="proof-call-top">📞 {t("Cuộc gọi nhỡ trong túi", "Pocket call")} <small>00:38</small></span>
+      <span className="proof-wave" aria-hidden>{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ height: `${20 + ((i * 37) % 70)}%` }} />)}</span>
+      <span className="proof-quote">“{caption}”</span></>}
+    {kind === "location" && <><span className="proof-map" aria-hidden><span className="proof-pin">📍</span></span>
+      <span className="proof-row strong">{t("Vị trí trực tiếp", "Live location")} · {caption}</span></>}
+  </span>;
+  return <button type="button" className={`proof proof-${kind}`} onClick={() => setOpen((o) => !o)} aria-expanded={!hidden}>
+    {body}
+    <small className="proof-hint">{locked ? <><Lock className="inline size-3" aria-hidden /> {t("Chỉ Nhân vật chính xem được", "Main Star only")}</> : hidden ? t("👆 Chạm để xem bằng chứng", "👆 Tap to see the proof") : t("Chạm để ẩn", "Tap to hide")}</small>
   </button>;
 }
+
+const WILD_KIND: Record<string, EvidenceKind | undefined> = { leak: "story", pocket: "voice", location: "location" };
 
 export function DramaRoom() {
   const { lang, t } = useLang();
@@ -169,7 +183,7 @@ export function DramaRoom() {
       if (res.blocked) { setPaywall(true); return; }
       if (!res.lines.length) toast.error(t("Cả nhóm im re… thử lại nhé", "Everyone went quiet… try again"));
       for (const [i, ln] of res.lines.entries()) {
-        await new Promise((r) => setTimeout(r, i === 0 ? 200 : 900));
+        await new Promise((r) => setTimeout(r, i === 0 ? 600 : 2200 + Math.min(1200, ln.text.length * 15)));
         const burn = isStar && (ln.evidence?.kind === "voice" || !!finale || (crashNow && ln.speaker === crasher?.name) || (ln.lying && newHeat >= 60));
         setLines((l) => [...l, { ...ln, id: ++seq, burn }]);
         setSusp((m) => ({ ...m, [ln.speaker]: suspicionAfter(m[ln.speaker] ?? 30, ln) }));
@@ -184,7 +198,7 @@ export function DramaRoom() {
       if (wc && isStar) {
         setWildUsed((u) => [...u, wc.id]);
         setTimeout(() => {
-          setLines((l) => [...l, { id: ++seq, speaker: "", text: `${wc.emoji} ${t("BIẾN BẤT NGỜ", "WILDCARD")}: ${t(wc.vi, wc.en)}`, system: true }]);
+          setLines((l) => [...l, { id: ++seq, speaker: "", text: `${wc.emoji} ${t("BIẾN BẤT NGỜ", "WILDCARD")}: ${t(wc.vi, wc.en)}`, system: true, ...(WILD_KIND[wc.id] ? { wild: { kind: WILD_KIND[wc.id]!, caption: t(wc.vi, wc.en) } } : {}) }]);
           setShake(true); setTimeout(() => setShake(false), 600); burst(wc.emoji, 8);
           setPanicAt(null);
           void play({ chaos: wc.prompt, chaosHeat: wc.heat });
@@ -323,14 +337,14 @@ export function DramaRoom() {
     <div className="drama-floaters" aria-hidden>{floaters.map((f) => <span key={f.id} style={{ left: `${f.x}%` }}>{f.e}</span>)}</div>
     <div className={`drama-feed ${paywall && !star ? "drama-feed-locked" : ""}`} ref={feed} aria-live="polite">
       <div className="drama-topic">☕ {topic}<br /><small>{rumor}</small></div>
-      {lines.map((l) => l.system ? <div key={l.id} className="drama-system">{l.text}</div>
+      {lines.map((l) => l.system ? <div key={l.id} className="drama-system-wrap"><div className="drama-system">{l.text}</div>{l.wild && <ProofCard kind={l.wild.kind} caption={l.wild.caption} />}</div>
         : <div key={l.id} className={`drama-msg ${l.me ? "me" : ""}`}>
           {!l.me && <Face p={byName.get(l.speaker)} size={32} />}
           <div>
             <strong>{l.speaker}{!l.me && l.bpm ? <span className={`drama-bpm ${l.lying ? "lying" : l.bpm >= 115 ? "nervous" : ""}`} title={t("Nhịp tim", "Heart rate")}><HeartPulse aria-hidden /> {l.bpm}</span> : null}</strong>
             {l.lying && <span className="drama-stamp">{t("XẠO!", "LYING!")}</span>}
             <p>{l.text}</p>
-            {l.evidence && <Evidence e={l.evidence} locked={!star} />}
+            {l.evidence && <ProofCard kind={l.evidence.kind} caption={l.evidence.caption} who={l.speaker} locked={!star} />}
             {l.burn && <VoiceBurn text={l.evidence?.kind === "voice" ? l.evidence.caption : l.text} p={byName.get(l.speaker)} />}
           </div>
         </div>)}

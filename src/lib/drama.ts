@@ -108,7 +108,7 @@ export function parseLines(raw: string, names: string[]): DramaLine[] {
 export const FREE_LINE_LIMIT = 10;
 export const ROOM_UNLOCK_CREDITS = 50; // 50 xu = 50,000đ, unlocks one room fully
 export type RoomAccess = "free" | "locked" | "pass" | "paid";
-export type EvidenceKind = "grab" | "story" | "voice";
+export type EvidenceKind = "grab" | "story" | "voice" | "location";
 export type RichLine = DramaLine & { bpm: number; lying: boolean; evidence?: { kind: EvidenceKind; caption: string } | undefined };
 
 export const CHAOS_CARDS = [
@@ -133,7 +133,7 @@ export function parseRich(line: DramaLine): RichLine {
     if (!m) break;
     const tag = m[1]!.trim();
     const b = tag.match(/^bpm\s*=\s*(\d{2,3})$/i);
-    const e = tag.match(/^(grab|story|voice)\s*:\s*(.+)$/i);
+    const e = tag.match(/^(grab|story|voice|location)\s*:\s*(.+)$/i);
     if (b) bpm = Math.min(190, Math.max(55, Number(b[1])));
     else if (/^(lie|xạo|lying)$/i.test(tag)) lying = true;
     else if (e) evidence = { kind: e[1]!.toLowerCase() as EvidenceKind, caption: e[2]!.trim().slice(0, 100) };
