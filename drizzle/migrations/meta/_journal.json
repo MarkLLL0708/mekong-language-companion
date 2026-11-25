@@ -36,6 +36,13 @@
       "when": 1795425880076,
       "tag": "0004_restrict_live_room_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795600551248,
+      "tag": "0005_migration",
+      "breakpoints": true
     }
   ]
 }
