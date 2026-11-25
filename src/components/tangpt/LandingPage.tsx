@@ -45,23 +45,33 @@ const demos: { key: RegionKey; label: string; reply: string }[] = [
 ];
 
 // Scripted preview of the Drama Room: a group chat that escalates until someone crashes in.
-const dramaScript: { name: string; text: [string, string]; sys?: boolean }[] = [
-  { name: "", sys: true, text: ["☕ Chủ đề: tối nay đi xem phim — ai đi cùng bạn?", "☕ Topic: movie tonight — who's going with you?"] },
-  { name: "Hoàng", text: ["Em đi với anh, vé anh đặt rồi.", "Come with me, I already booked the tickets."] },
-  { name: "Vy", text: ["Ủa? Anh đặt hồi nào? Em thấy cái screenshot khác nè 👀", "Wait, when? I saw a different screenshot 👀"] },
-  { name: "Hoàng", text: ["Em nhiều chuyện vừa thôi Vy.", "Mind your business, Vy."] },
-  { name: "Vy", text: ["CÁI GÌ?! Em nhiều chuyện?!", "WHAT?! I'm the nosy one?!"] },
+type DramaLine = { name: string; text: [string, string]; sys?: boolean; me?: boolean };
+// Scripted preview of the Drama Room: everyone is fighting over YOU until someone crashes in.
+const dramaScript: DramaLine[] = [
+  { name: "", sys: true, text: ["☕ Chủ đề: tối nay ai được đưa bạn đi xem phim?", "☕ Topic: who gets to take you to the movies tonight?"] },
+  { name: "Hoàng", text: ["Em đi với anh nha, anh đặt 2 ghế cuối rồi 😏", "You're coming with me, I booked the back-row seats 😏"] },
+  { name: "Khôi", text: ["Đừng nghe ổng. Hôm qua em nói ghét phim hành động mà, qua ăn tối rooftop với anh nè 🌃", "Don't listen to him. You told me you hate action movies — rooftop dinner with me instead 🌃"] },
+  { name: "Hoàng", text: ["Ê Khôi im đi ba, em ấy hỏi anh trước 🙄", "Shut it Khôi, she asked me first 🙄"] },
+  { name: "Bạn", me: true, text: ["Khoan… hai người đang giành em đó hả? 👀", "Wait… are you two fighting over me? 👀"] },
+  { name: "Khôi", text: ["Tất nhiên rồi, em xứng đáng với người tốt nhất 💘", "Obviously. You deserve the best 💘"] },
   { name: "", sys: true, text: ["🔔 Linh vừa vào nhóm chat mà không ai mời…", "🔔 Linh joined the chat uninvited…"] },
-  { name: "Linh", text: ["Ơ… mọi người đang nói về anh ấy hả? Em quen anh ấy trước nha.", "Um… are you talking about him? I knew him first."] },
-  { name: "Hoàng", text: ["…Linh, em nghe anh giải thích.", "…Linh, let me explain."] },
-  { name: "Vy", text: ["Trời ơi hay quá, em mua bỏng ngô ngồi xem 🍿", "Oh this is good, I'm getting popcorn 🍿"] },
+  { name: "Linh", text: ["Ủa Hoàng? Hôm qua anh mới hứa đi xem phim với em mà 🙂", "Uh, Hoàng? You promised ME that movie yesterday 🙂"] },
+  { name: "Hoàng", text: ["…Em ơi, nghe anh giải thích 😰", "…Babe, let me explain 😰"] },
 ];
-const dramaHeat = [18, 26, 41, 48, 62, 74, 85, 90, 96];
-type DramaLine = { name: string; text: [string, string]; sys?: boolean };
-const pokeOptions: { label: [string, string]; line: DramaLine }[] = [
-  { label: ["💣 Tung bằng chứng", "💣 Drop receipts"], line: { name: "Hoàng", text: ["Khoan… cái ảnh đó cắt ghép mà!! 😰", "Wait… that photo is edited!! 😰"] } },
-  { label: ["🚩 Red flag", "🚩 Red flag"], line: { name: "Vy", text: ["Thấy chưa, cả bạn cũng thấy red flag 🚩", "See? Even you see the red flag 🚩"] } },
-  { label: ["🍿 Hóng tiếp", "🍿 Keep going"], line: { name: "", sys: true, text: ["🍿 Bạn đã thả bỏng ngô — cả phòng nóng hơn", "🍿 You threw popcorn — the room heats up"] } },
+const dramaHeat = [18, 26, 41, 48, 55, 62, 78, 90, 96];
+const pokeOptions: { label: [string, string]; lines: DramaLine[] }[] = [
+  { label: ["🫣 Em chọn Khôi", "🫣 I'm siding with Khôi"], lines: [
+    { name: "Bạn", me: true, text: ["Em đứng về phía Khôi nha 😌", "I'm siding with Khôi 😌"] },
+    { name: "Khôi", text: ["Thấy chưa Hoàng? Thua rồi thì về đi 😎", "See, Hoàng? Go home, you lost 😎"] },
+    { name: "Hoàng", text: ["KHOAN! Cho anh một cơ hội nữa thôi mà 😭", "WAIT! Just give me one more chance 😭"] } ] },
+  { label: ["🌀 Tung tin đồn", "🌀 Drop a rumor"], lines: [
+    { name: "Bạn", me: true, text: ["Nghe nói có người đang nhắn tin với người yêu cũ lúc 2h sáng… 👀", "I heard someone texts their ex at 2 AM… 👀"] },
+    { name: "Hoàng", text: ["Không phải anh!! Khôi đó!! 😳", "Not me!! It's Khôi!! 😳"] },
+    { name: "Khôi", text: ["Xạo vừa thôi, screenshot đâu đưa ra coi 🧾", "Liar. Show the screenshot then 🧾"] } ] },
+  { label: ["💅 Đá cả hai", "💅 Dump both of you"], lines: [
+    { name: "Bạn", me: true, text: ["Thôi, em đi xem phim một mình. Bye 💅", "Nah, I'm going to the movies alone. Bye 💅"] },
+    { name: "Khôi", text: ["Em ơi đừng mà 😭 Tại Hoàng hết!", "No wait 😭 It's all Hoàng's fault!"] },
+    { name: "Hoàng", text: ["Anh mua bắp nước luôn, em quay lại đi 🍿🥺", "I'll buy the popcorn too, please come back 🍿🥺"] } ] },
 ];
 
 export function LandingPage() {
@@ -79,7 +89,7 @@ export function LandingPage() {
   const dramaFeed = useRef<HTMLDivElement>(null);
   const [pokes, setPokes] = useState<DramaLine[]>([]);
   const [pops, setPops] = useState<number[]>([]);
-  const poke = (o: (typeof pokeOptions)[number]) => { setPokes((p) => [...p.slice(-3), o.line]); const id = Date.now(); setPops((p) => [...p, id]); window.setTimeout(() => setPops((p) => p.filter((x) => x !== id)), 1600); };
+  const poke = (o: (typeof pokeOptions)[number]) => { setPokes((p) => [...p.slice(-3), ...o.lines]); const id = Date.now(); setPops((p) => [...p, id]); window.setTimeout(() => setPops((p) => p.filter((x) => x !== id)), 1600); };
   useEffect(() => { const onScroll = () => { const nearEnd = window.innerHeight + window.scrollY > document.body.scrollHeight - 500; setDock(window.scrollY > 700 && !nearEnd); }; onScroll(); window.addEventListener("scroll", onScroll, { passive: true }); return () => window.removeEventListener("scroll", onScroll); }, []);
   const callee = lineup[caller] ?? lineup[0]!;
   const shown = lineup.filter((p) => gender === "all" || p.gender === gender);
@@ -123,31 +133,31 @@ export function LandingPage() {
         <h2 id="drama-title" className="drama-title">{t("Họ đang ", "They're ")}<em>{t("cãi nhau", "fighting")}</em>{t(" vì bạn.", " over you.")}</h2>
         <p className="lead">{t("Kéo 2–5 người vào một nhóm chat, ném vào một tin đồn — rồi chen vào, tung bằng chứng, chọn phe. Coi chừng có người lạ nhảy vào giữa chừng.", "Pull 2–5 of them into one group chat, throw in a rumor — then butt in, drop receipts, pick a side. Watch out for someone crashing in.")}</p>
         <div className="drama-duel" aria-hidden="true">
-          <div className="duel-side"><img src={lineup[2]!.photo} alt="" /><b>Vy</b><small>{t("🔥 Bắt quả tang", "🔥 Caught him")}</small></div>
-          <div className="duel-vs"><span>VS</span><em>🔥 {dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}%</em></div>
-          <div className="duel-side"><img src={lineup[3]!.photo} alt="" /><b>Hoàng</b><small>{t("😅 Đang chối", "😅 Denying")}</small></div>
+          <div className="duel-side"><img src={lineup[3]!.photo} alt="" /><b>Hoàng</b><small>{t("🎟️ Vé xem phim", "🎟️ Movie tickets")}</small></div>
+          <div className="duel-vs"><span>{t("giành BẠN", "for YOU")}</span><em>🔥 {dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}%</em></div>
+          <div className="duel-side"><img src={lineup[4]!.photo} alt="" /><b>Khôi</b><small>{t("🌃 Hẹn rooftop", "🌃 Rooftop date")}</small></div>
         </div>
         <Button asChild variant="gradient" size="lg" className="drama-cta"><Link to={dramaTarget}><Flame aria-hidden /> {t("Vào hóng ngay", "Jump into the drama")} <ArrowRight /></Link></Button>
         <p className="drama-assure">{t("Miễn phí · Chọn 2–5 nhân vật · Mỗi trận một cái kết khác", "Free · Pick 2–5 characters · Every round ends differently")}</p>
         <p className="ai-disclosure"><Bot /> {t("Phòng drama là trò chơi với nhân vật AI. Mọi lời qua tiếng lại đều do AI tạo ra.", "The drama room is a game with AI characters. Every line is AI-generated.")}</p>
       </div>
       <div className="drama-stage">
-        <div className="drama-danmaku" aria-hidden="true">{[t("🍿 hóng quá", "🍿 so good"), t("🤣 toang rồi Hoàng", "🤣 he's done"), t("🔥 Vy đỉnh", "🔥 go Vy"), t("👀 Linh là ai?", "👀 who's Linh?")].map((d, i) => <span key={i} style={{ animationDelay: `${i * 1.3}s`, top: `${18 + i * 18}%` }}>{d}</span>)}</div>
+        <div className="drama-danmaku" aria-hidden="true">{[t("🍿 chọn Khôi đi", "🍿 pick Khôi"), t("🤣 toang rồi Hoàng", "🤣 he's done"), t("💅 đá hết đi", "💅 dump them all"), t("👀 Linh là ai?", "👀 who's Linh?")].map((d, i) => <span key={i} style={{ animationDelay: `${i * 1.3}s`, top: `${18 + i * 18}%` }}>{d}</span>)}</div>
         {pops.map((x) => <span key={x} className="drama-pop" aria-hidden="true">🍿</span>)}
         <div className={`drama-mock ${dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0 > 70 ? "hot" : ""}`}>
           <div className="drama-mock-top">
-            <span className="drama-mock-title">{t("Nhóm: Ai đi xem phim?", "Group: Who's going to the movie?")}</span>
+            <span className="drama-mock-title">{t("Nhóm: Ai được hẹn bạn tối nay?", "Group: Who gets your date tonight?")}</span>
             <span className="drama-heat" role="meter" aria-valuenow={dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={t("Độ nóng", "Drama heat")}><i style={{ width: `${dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}%` }} /><em>🔥 {dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}</em></span>
           </div>
           <div className="drama-mock-feed" ref={dramaFeed} aria-hidden="true">
             {[...dramaScript.slice(0, dramaStep), ...pokes].map((l, i) => l.sys
               ? <div key={i} className="drama-mock-sys">{t(l.text[0], l.text[1])}</div>
-              : <div key={i} className={`drama-mock-msg ${l.name === "Hoàng" ? "him" : "her"}`}>
-                <img src={lineup.find((p) => p.name === l.name)?.photo ?? ""} alt="" />
-                <div><strong>{l.name}</strong><p>{t(l.text[0], l.text[1])}</p></div>
+              : <div key={i} className={`drama-mock-msg ${l.me ? "me" : l.name === "Linh" ? "her" : "him"}`}>
+                {!l.me && <img src={lineup.find((p) => p.name === l.name)?.photo ?? ""} alt="" />}
+                <div><strong>{l.me ? t("Bạn", "You") : l.name}</strong><p>{t(l.text[0], l.text[1])}</p></div>
               </div>)}
           </div>
-          <div className="drama-mock-cards">{pokeOptions.map((o) => <button type="button" key={o.label[1]} onClick={() => poke(o)}>{t(o.label[0], o.label[1])}</button>)}</div>
+          <div className="drama-mock-cards">{pokeOptions.map((o) => <button type="button" key={o.label[1]} onClick={() => poke(o)} aria-label={t(o.label[0], o.label[1])}>{t(o.label[0], o.label[1])}</button>)}</div>
         </div>
       </div>
     </section>

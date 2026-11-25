@@ -1006,13 +1006,15 @@ input,textarea,select{font-size:16px;max-width:100%}
 .drama-mock-feed::-webkit-scrollbar{display:none}
 .drama-mock-sys{align-self:center;text-align:center;font-size:.72rem;font-weight:700;color:var(--accent-2);background:color-mix(in oklab,var(--accent-2) 12%,var(--surface));border:1px solid color-mix(in oklab,var(--accent-2) 34%,transparent);border-radius:999px;padding:7px 12px;animation:drama-in .4s ease both}
 .drama-mock-msg{display:flex;gap:9px;align-items:flex-start;max-width:88%;animation:drama-in .4s ease both}
-.drama-mock-msg.him{align-self:flex-end;flex-direction:row-reverse}
+.drama-mock-msg.me{align-self:flex-end}
 .drama-mock-msg img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
 .drama-mock-msg div{display:grid;gap:3px}
 .drama-mock-msg strong{font-size:.66rem;color:var(--primary);font-weight:800}
-.drama-mock-msg.him strong{text-align:right}
+.drama-mock-msg.me strong{text-align:right;color:var(--accent-foreground,var(--primary))}
 .drama-mock-msg p{margin:0;padding:10px 12px;border-radius:16px;font-size:.82rem;line-height:1.5;background:var(--surface-raised);border-bottom-left-radius:5px}
-.drama-mock-msg.him p{background:color-mix(in oklab,var(--primary) 20%,var(--surface));border:1px solid color-mix(in oklab,var(--primary) 32%,transparent);border-bottom-left-radius:16px;border-bottom-right-radius:5px}
+.drama-mock-msg.me p{color:var(--primary-foreground);background:var(--primary);border:0;border-bottom-left-radius:16px;border-bottom-right-radius:5px}
+.drama-mock-msg.him p{border:1px solid color-mix(in oklab,var(--primary) 32%,transparent);border-bottom-left-radius:5px;background:color-mix(in oklab,var(--primary) 14%,var(--surface))}
+.drama-mock-msg.x p{background:color-mix(in oklab,var(--primary) 20%,var(--surface));border:1px solid color-mix(in oklab,var(--primary) 32%,transparent);border-bottom-left-radius:16px;border-bottom-right-radius:5px}
 .drama-mock-cards{display:flex;gap:7px;padding:12px 14px;border-top:1px solid var(--border);background:color-mix(in oklab,var(--background) 60%,var(--surface))}
 .drama-mock-cards span{flex:1;text-align:center;font-size:.68rem;font-weight:700;padding:9px 6px;border-radius:12px;border:1px solid color-mix(in oklab,var(--primary) 30%,transparent);background:color-mix(in oklab,var(--primary) 8%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:900px){.drama-band{grid-template-columns:1fr;gap:36px;padding:66px 18px}.drama-copy{max-width:none}.drama-mock-feed{height:290px}}
