@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Bot, MapPin, MessageCircle, Mic, PhoneOff, ShieldCheck, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,20 @@ const demos: { key: RegionKey; label: string; reply: string }[] = [
   { key: "trung", label: "Trung", reply: "Mệt rứa hả em, nghỉ ngơi đi nghe, ăn chi chưa rứa?" },
 ];
 
+// Scripted preview of the Drama Room: a group chat that escalates until someone crashes in.
+const dramaScript: { name: string; text: [string, string]; sys?: boolean }[] = [
+  { name: "", sys: true, text: ["☕ Chủ đề: tối nay đi xem phim — ai đi cùng bạn?", "☕ Topic: movie tonight — who's going with you?"] },
+  { name: "Hoàng", text: ["Em đi với anh, vé anh đặt rồi.", "Come with me, I already booked the tickets."] },
+  { name: "Vy", text: ["Ủa? Anh đặt hồi nào? Em thấy cái screenshot khác nè 👀", "Wait, when? I saw a different screenshot 👀"] },
+  { name: "Hoàng", text: ["Em nhiều chuyện vừa thôi Vy.", "Mind your business, Vy."] },
+  { name: "Vy", text: ["CÁI GÌ?! Em nhiều chuyện?!", "WHAT?! I'm the nosy one?!"] },
+  { name: "", sys: true, text: ["🔔 Linh vừa vào nhóm chat mà không ai mời…", "🔔 Linh joined the chat uninvited…"] },
+  { name: "Linh", text: ["Ơ… mọi người đang nói về anh ấy hả? Em quen anh ấy trước nha.", "Um… are you talking about him? I knew him first."] },
+  { name: "Hoàng", text: ["…Linh, em nghe anh giải thích.", "…Linh, let me explain."] },
+  { name: "Vy", text: ["Trời ơi hay quá, em mua bỏng ngô ngồi xem 🍿", "Oh this is good, I'm getting popcorn 🍿"] },
+];
+const dramaHeat = [18, 26, 41, 48, 62, 74, 85, 90, 96];
+
 export function LandingPage() {
   const [demo, setDemo] = useState(0);
   const { setRegion } = useRegionTheme();
@@ -55,10 +69,14 @@ export function LandingPage() {
   const [gender, setGender] = useState<Gender>("all");
   const [caller, setCaller] = useState(0);
   const [dock, setDock] = useState(false);
+  const [dramaStep, setDramaStep] = useState(1);
+  const dramaFeed = useRef<HTMLDivElement>(null);
   useEffect(() => { const onScroll = () => { const nearEnd = window.innerHeight + window.scrollY > document.body.scrollHeight - 500; setDock(window.scrollY > 700 && !nearEnd); }; onScroll(); window.addEventListener("scroll", onScroll, { passive: true }); return () => window.removeEventListener("scroll", onScroll); }, []);
   const callee = lineup[caller] ?? lineup[0]!;
   const shown = lineup.filter((p) => gender === "all" || p.gender === gender);
   useEffect(() => { const id = window.setInterval(() => setDemo((value) => (value + 1) % demos.length), 3000); return () => window.clearInterval(id); }, []);
+  useEffect(() => { const id = window.setInterval(() => setDramaStep((s) => (s >= dramaScript.length + 2 ? 1 : s + 1)), 1700); return () => window.clearInterval(id); }, []);
+  useEffect(() => { dramaFeed.current?.scrollTo({ top: dramaFeed.current.scrollHeight, behavior: "smooth" }); }, [dramaStep]);
   useEffect(() => { setOnboarded(window.localStorage.getItem("tangpt-onboarded") === "1"); }, []);
   const current = demos[demo] ?? demos[0]!;
   useEffect(() => { setRegion(current.key); }, [current, setRegion]);
@@ -66,6 +84,7 @@ export function LandingPage() {
   const guestTarget = onboarded ? "/app" : "/onboarding";
   const appTarget = TEST_GUEST_MODE ? guestTarget : "/app";
   const aiTarget = TEST_GUEST_MODE ? (onboarded ? "/app/ai" : "/onboarding") : "/app/ai";
+  const dramaTarget = TEST_GUEST_MODE ? (onboarded ? "/app/drama" : "/onboarding") : "/app/drama";
   return <main className="marketing-shell">
     <header className="marketing-nav"><Link to="/" className="brand"><span>Tán</span>GPT<i /></Link><div className="nav-side"><LangToggle />{userId ? <Button asChild variant="outline"><Link to={appTarget}>{t("Đoạn chat", "My chats")}</Link></Button> : <Button asChild variant="outline"><Link to="/login" search={{ mode: "login" }}>{t("Đăng nhập", "Log in")}</Link></Button>}</div></header>
     <section className="hero-band">
@@ -88,6 +107,34 @@ export function LandingPage() {
     <section id="lineup" className="lineup-band"><div className="lineup-head"><div className="section-heading"><span>{t("ĐANG ONLINE", "ONLINE NOW")}</span><h2>{t("Hôm nay bạn muốn nhắn ai?", "Who are you texting tonight?")}</h2></div><div className="lineup-filter" role="tablist">{([["all", t("Tất cả", "All")], ["her", t("Nữ", "Her")], ["him", t("Nam", "Him")]] as const).map(([key, label]) => <button type="button" role="tab" aria-selected={gender === key} key={key} className={gender === key ? "active" : ""} onClick={() => setGender(key)}>{label}</button>)}</div></div>
       <div className="lineup-rail">{shown.map((p) => <div key={p.name} className="lineup-card"><Link to="/app/start/$slug" params={{ slug: p.slug }} className="lineup-hit" aria-label={t(`Nhắn tin với ${p.name}`, `Text ${p.name}`)} /><img src={p.photo} alt={p.name} loading="lazy" /><b className="ai-badge lineup-ai">AI</b><span className="lineup-live"><i />{t("Online", "Online")}</span><div className="lineup-info"><strong>{p.name}, {p.age}</strong><small><MapPin /> {t(p.city[0], p.city[1])}</small><q>{t(p.quote[0], p.quote[1])}</q><span className="lineup-tags"><span className="lineup-dialect">{t(dialects[p.slug]?.[0] ?? "", dialects[p.slug]?.[1] ?? "")}</span><span className="lineup-vibe">{t(vibes[p.slug]?.[0] ?? "", vibes[p.slug]?.[1] ?? "")}</span></span><div className="lineup-actions"><Link to="/app/start/$slug" params={{ slug: p.slug }}><MessageCircle /> {t("Nhắn tin", "Text")}</Link><Link to="/app/start/$slug" params={{ slug: p.slug }} search={{ call: true }}><Video /> {t("Gọi", "Call")}</Link></div></div></div>)}<Link to="/intimate" className="lineup-card lineup-vip"><img src={teaser2.url} alt="" loading="lazy" /><span className="lineup-live"><Lock />{t("Riêng tư", "Private")}</span><div className="lineup-info"><strong>{t("Chế độ Thân mật", "Intimate mode")}</strong><q>{t("Ảnh bí mật, trò chuyện không giới hạn, cô ấy nhớ mọi thứ.", "Secret photos, unlimited chat, and they remember everything.")}</q><span className="lineup-cta">{t("Khám phá", "Discover")} <ArrowRight /></span></div></Link></div>
       <p className="ai-disclosure"><Bot /> {t("Tất cả nhân vật đều là AI, không phải người thật.", "Every character is AI — never a real person.")}</p></section>
+    <section className="drama-band">
+      <div className="drama-copy">
+        <div className="section-heading"><span>{t("PHÒNG HÓNG BIẾN", "DRAMA ROOM")}</span><h2>{t("4 người. 1 chủ đề. 8 phút hỗn loạn.", "4 people. 1 topic. 8 minutes of chaos.")}</h2></div>
+        <p className="lead">{t("Kéo 2–5 người vào một nhóm chat, ném vào một tin đồn, rồi xem họ cãi nhau giành bạn. Chen vào, tung bằng chứng, chọn phe — và coi chừng có người lạ nhảy vào giữa chừng.", "Pull 2–5 of them into one group chat, throw in a rumor, and watch them fight over you. Butt in, drop receipts, pick a side — and watch out for someone uninvited crashing in.")}</p>
+        <div className="drama-cast">{lineup.slice(0, 5).map((p) => <img key={p.slug} src={p.photo} alt="" title={p.name} />)}<span>{t("Linh, Vy, Hoàng… +2 người nữa", "Linh, Vy, Hoàng… +2 more")}</span></div>
+        <Button asChild variant="gradient" size="lg" className="w-fit"><Link to={dramaTarget}><Flame aria-hidden /> {t("Vào phòng drama", "Enter the drama room")} <ArrowRight /></Link></Button>
+        <p className="ai-disclosure"><Bot /> {t("Phòng drama là trò chơi với nhân vật AI. Mọi lời qua tiếng lại đều do AI tạo ra.", "The drama room is a game with AI characters. Every line is AI-generated.")}</p>
+      </div>
+      <div className="drama-stage" aria-hidden="true">
+        <div className="drama-mock">
+          <div className="drama-mock-top">
+            <span className="drama-mock-title">{t("Group chat", "Group chat")}</span>
+            <span className="drama-heat" role="meter" aria-valuenow={dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={t("Độ nóng", "Drama heat")}>
+              <i style={{ width: `${dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}%` }} /><em>🔥 {dramaHeat[Math.min(dramaStep, dramaHeat.length) - 1] ?? 0}</em>
+            </span>
+          </div>
+          <div className="drama-mock-feed" ref={dramaFeed}>
+            {dramaScript.slice(0, dramaStep).map((l, i) => l.sys
+              ? <div key={i} className="drama-mock-sys">{l.text[0]}</div>
+              : <div key={i} className={`drama-mock-msg ${l.name === "Hoàng" ? "him" : "her"}`}>
+                <img src={lineup.find((p) => p.name === l.name)?.photo ?? ""} alt="" />
+                <div><strong>{l.name}</strong><p>{t(l.text[0], l.text[1])}</p></div>
+              </div>)}
+          </div>
+          <div className="drama-mock-cards"><span>🚩 {t("Red flag", "Red flag")}</span><span>🔥 {t("Bóc phốt", "Show receipts")}</span><span>💘 {t("Chọn ai", "Pick one")}</span></div>
+        </div>
+      </div>
+    </section>
     <section className="journal-band"><div className="section-heading"><span>{t("NHẬT KÝ RIÊNG", "HER JOURNAL")}</span><h2>{t("Cô ấy nhớ cả những điều nhỏ nhặt.", "She remembers the little things.")}</h2></div><div><JournalPreview /><p className="ai-disclosure"><Bot /> {t("Nhật ký được tạo bởi AI, dựa trên những cuộc trò chuyện của bạn.", "AI-generated journal entries based on your conversations.")}</p></div></section>
     <section className="videocall-band">
       <div className="vc-copy">

@@ -26,7 +26,8 @@ function Face({ p, size = 40 }: { p?: PersonaRow | undefined; size?: number }) {
 
 export function DramaRoom() {
   const { lang, t } = useLang();
-  const all = usePublishedPersonas() ?? [];
+  const all = usePublishedPersonas();
+  const people = useMemo(() => all ?? [], [all]);
   const turn = useServerFn(dramaTurn);
   const [phase, setPhase] = useState<Phase>("lobby");
   const [picked, setPicked] = useState<string[]>([]);
@@ -46,8 +47,8 @@ export function DramaRoom() {
   const [ending, setEnding] = useState("");
   const feed = useRef<HTMLDivElement>(null);
 
-  const bySlug = useMemo(() => new Map(all.map((p) => [p.slug, p])), [all]);
-  const byName = useMemo(() => new Map(all.map((p) => [p.name, p])), [all]);
+  const bySlug = useMemo(() => new Map(people.map((p) => [p.slug, p])), [people]);
+  const byName = useMemo(() => new Map(people.map((p) => [p.name, p])), [people]);
   const cast = picked.map((s) => bySlug.get(s)).filter(Boolean) as PersonaRow[];
   const active = [...cast.map((c) => c.name), ...(crashed && crasher ? [crasher.name] : [])];
 
@@ -96,7 +97,7 @@ export function DramaRoom() {
   }
 
   function start() {
-    const c = pickCrasher(all.map(toMember), cast.map(toMember));
+    const c = pickCrasher(people.map(toMember), cast.map(toMember));
     setCrasher(c);
     const victim = cast[Math.floor(Math.random() * cast.length)]!;
     setSecret(c ? t(`${c.name} và ${victim.name} đang lén lút qua lại sau lưng mọi người`, `${c.name} and ${victim.name} are secretly seeing each other`) : "");
@@ -110,7 +111,7 @@ export function DramaRoom() {
     <h1><Flame aria-hidden /> {t("Phòng Hóng Biến", "Drama Room")}</h1>
     <p className="drama-sub">{t("Chọn 2–5 người, ném chủ đề và tin đồn vào, rồi ngồi xem họ cãi nhau giành bạn. Coi chừng có người lạ nhảy vào…", "Pick 2–5 people, drop a topic and a rumor, and watch them fight over you. Someone uninvited might crash in…")}</p>
     <h2>{t("Chọn dàn cast", "Pick your cast")} <small>{picked.length}/{MAX_CAST}</small></h2>
-    <div className="drama-pick">{all.map((p) => <button key={p.slug} type="button" aria-pressed={picked.includes(p.slug)} onClick={() => toggle(p.slug)} className="drama-pick-item"><Face p={p} size={56} /><span>{p.name}</span></button>)}</div>
+    <div className="drama-pick">{all === null ? <p className="drama-loading">{t("Đang mời mọi người vào phòng…", "Getting everyone in the room…")}</p> : people.map((p) => <button key={p.slug} type="button" aria-pressed={picked.includes(p.slug)} onClick={() => toggle(p.slug)} className="drama-pick-item"><Face p={p} size={56} /><span>{p.name}</span></button>)}</div>
     <h2>{t("Vai của bạn", "Your role")}</h2>
     <div className="drama-chips">
       <button type="button" aria-pressed={role === "girlfriend"} onClick={() => setRole("girlfriend")}>💘 {t("Người được tranh giành", "The one they fight over")}</button>
