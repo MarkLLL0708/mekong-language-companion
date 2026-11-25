@@ -18,7 +18,7 @@ let seq = 0;
 
 const toMember = (p: PersonaRow): CastMember => ({ slug: p.slug, name: p.name, gender: p.persona_gender, personality: p.personality, city: p.city });
 
-function Face({ p, size = 40 }: { p?: PersonaRow; size?: number }) {
+function Face({ p, size = 40 }: { p?: PersonaRow | undefined; size?: number }) {
   const url = useMediaUrl(p?.vidu_avatar_image_url || p?.gallery_urls[0] || "");
   return url ? <img src={url} alt={p?.name ?? ""} className="drama-face" style={{ width: size, height: size }} />
     : <span className="drama-face drama-face-ph" style={{ width: size, height: size }}>{p?.name[0] ?? "?"}</span>;
