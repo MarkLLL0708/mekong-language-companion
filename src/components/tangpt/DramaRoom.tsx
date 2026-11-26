@@ -1,4 +1,5 @@
 import type React from "react";
+import { MAX_ROUNDS } from "@/lib/drama";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PANIC_SECONDS, needsPanic, rankOutcome, rollWildcard, suspicionAfter, userSuspicionAfter, type Outcome } from "@/lib/drama-intensity";
 import { Link } from "@tanstack/react-router";
@@ -357,7 +358,7 @@ export function DramaRoom() {
     <header className="drama-head">
       <div className="drama-stack">{cast.map((c) => <Face key={c.slug} p={c} size={34} />)}{crashed && <Face p={crasherRow} size={34} />}</div>
       <div className="drama-heat" role="meter" aria-valuenow={heat} aria-valuemin={0} aria-valuemax={100} aria-label={t("Độ nóng", "Heat")}>
-        <span style={{ width: `${heat}%` }} /><em>🔥 {heat}</em>
+        <span style={{ width: `${heat}%` }} /><em>{t("Vòng", "Round")} {Math.min(round + 1, MAX_ROUNDS)}/{MAX_ROUNDS} · 🔥 {heat}%</em>
       </div>
       {star ? <span className="drama-badge star"><Crown aria-hidden /> {t("Chính", "Star")}</span>
         : <span className="drama-badge">👀 {Math.min(shown, FREE_LINE_LIMIT)}/{FREE_LINE_LIMIT}</span>}
@@ -470,17 +471,49 @@ function ShareCard({ t, cast, ending, heat, crashed, lines, topic, published, on
   const score = redFlagScore(heat, crashed);
   const headline = `${cast.join(" vs ")} — ${ending}`;
   async function share() {
-    const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+    const W = 1080, H = 1350;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
     const g = c.getContext("2d")!;
-    const grad = g.createLinearGradient(0, 0, 1080, 1350); grad.addColorStop(0, "#1a0b12"); grad.addColorStop(1, "#3a0d1c");
-    g.fillStyle = grad; g.fillRect(0, 0, 1080, 1350);
-    g.fillStyle = "#ff3d6e"; g.font = "bold 56px sans-serif"; g.fillText("☕ TÁN-SCANDAL", 80, 160);
-    g.fillStyle = "#fff"; g.font = "bold 64px sans-serif";
-    wrap(g, headline.toUpperCase(), 80, 290, 920, 78);
-    g.font = "36px sans-serif"; g.fillStyle = "#f5c9d4"; wrap(g, topic, 80, 620, 920, 46);
-    if (quote) { g.font = "italic 44px sans-serif"; g.fillStyle = "#fff"; wrap(g, `“${quote.text}” — ${quote.speaker}`, 80, 800, 920, 58); }
-    g.font = "bold 52px sans-serif"; g.fillStyle = "#ffcc33"; g.fillText(`🚩 Red flag ${score}/10`, 80, 1220);
-    g.font = "32px sans-serif"; g.fillStyle = "#aaa"; g.fillText("tangpt.lovable.app", 80, 1290);
+    const serif = "Georgia, 'Times New Roman', serif"; const sans = "Impact, 'Arial Black', sans-serif";
+    // newsprint
+    g.fillStyle = "#f3ecdc"; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+    // masthead
+    g.fillStyle = "#d1121b"; g.fillRect(0, 0, W, 190);
+    g.fillStyle = "#fff"; g.font = `150px ${sans}`; g.textAlign = "center"; g.fillText("THE DAILY TÁN", W / 2, 150);
+    g.fillStyle = "#111"; g.fillRect(0, 190, W, 50);
+    g.fillStyle = "#ffd400"; g.font = `bold 28px ${sans}`;
+    g.fillText(`${t("SỐ ĐẶC BIỆT", "EXCLUSIVE")} · ${new Date().toLocaleDateString("vi-VN")} · ${t("GIÁ: 1 LY TRÀ SỮA", "PRICE: ONE BUBBLE TEA")}`, W / 2, 226);
+    // headline
+    g.fillStyle = "#111"; g.textAlign = "left"; g.font = `96px ${sans}`;
+    const yHead = wrap(g, ending.toUpperCase() + "!", 60, 350, 960, 100);
+    // photos
+    const photoY = yHead + 40, ph = 380;
+    const faces = cast.slice(0, 3); const pw = (960 - (faces.length - 1) * 24) / Math.max(faces.length, 1);
+    faces.forEach((name, i) => {
+      const x = 60 + i * (pw + 24);
+      g.save(); g.translate(x + pw / 2, photoY + ph / 2); g.rotate((i - 1) * 0.03);
+      g.fillStyle = "#fff"; g.fillRect(-pw / 2, -ph / 2, pw, ph);
+      g.fillStyle = "#222"; g.fillRect(-pw / 2 + 14, -ph / 2 + 14, pw - 28, ph - 90);
+      g.fillStyle = "#ffd400"; g.font = `bold ${Math.min(140, pw / 2)}px ${sans}`; g.textAlign = "center";
+      g.fillText(name.charAt(0).toUpperCase(), 0, 20);
+      g.fillStyle = "#111"; g.font = `bold 34px ${serif}`; g.fillText(name.toUpperCase(), 0, ph / 2 - 28);
+      g.restore();
+    });
+    // stamp
+    g.save(); g.translate(W - 230, photoY + ph - 20); g.rotate(-0.25);
+    g.strokeStyle = "#d1121b"; g.lineWidth = 10; g.strokeRect(-190, -60, 380, 120);
+    g.fillStyle = "#d1121b"; g.font = `86px ${sans}`; g.textAlign = "center"; g.fillText(t("BỊ BẮT", "BUSTED"), 0, 32);
+    g.restore();
+    // quote + topic
+    let y = photoY + ph + 70; g.textAlign = "left";
+    if (quote) { g.fillStyle = "#111"; g.font = `italic bold 40px ${serif}`; y = wrap(g, `“${quote.text.slice(0, 140)}”`, 60, y, 960, 50); g.font = `bold 28px ${sans}`; g.fillStyle = "#d1121b"; g.fillText(`— ${quote.speaker.toUpperCase()}`, 60, y + 44); y += 90; }
+    g.fillStyle = "#444"; g.font = `30px ${serif}`; wrap(g, topic.slice(0, 120), 60, y, 960, 38);
+    // footer band
+    g.fillStyle = "#111"; g.fillRect(0, H - 150, W, 150);
+    g.fillStyle = "#ffd400"; g.font = `64px ${sans}`; g.fillText(`🚩 RED FLAG ${score}/10`, 60, H - 55);
+    g.fillStyle = "#fff"; for (let i = 0; i < 46; i++) { const bw = (i * 7) % 3 + 2; g.fillRect(780 + i * 5.5, H - 125, bw, 70); }
+    g.font = `22px ${sans}`; g.fillText("tangpt.lovable.app", 790, H - 30);
     const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/png"));
     if (!blob) return;
     const file = new File([blob], "tan-scandal.png", { type: "image/png" });
@@ -509,6 +542,7 @@ function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, m
     if (g.measureText(test).width > max && line) { g.fillText(line, x, yy); line = w; yy += lh; } else line = test;
   }
   if (line) g.fillText(line, x, yy);
+  return yy;
 }
 
 
