@@ -394,7 +394,7 @@ export function DramaRoom() {
           <div>{[poll.a, poll.b].map((n) => <button key={n} type="button" onClick={() => setPoll({ ...poll, pick: n })}>{n}</button>)}</div>
           <span className="drama-poll-timer" style={{ animationDuration: `${Math.max(0, poll.until - Date.now())}ms` }} /></>}
     </div>}
-    {phase === "ended" ? <>{outcome && <div className="drama-outcome">{outcome.emoji} {t(outcome.vi, outcome.en)}</div>}<ShareCard t={t} cast={active} ending={ending} heat={heat} crashed={crashed} lines={lines} topic={topic} published={published}
+    {phase === "ended" ? <>{outcome && <div className="drama-outcome">{outcome.emoji} {t(outcome.vi, outcome.en)}</div>}<ShareCard t={t} cast={active} faces={[...cast.map((c) => bySlug.get(c.slug)), ...(crashed && crasher ? [bySlug.get(crasher.slug)] : [])]} ending={ending} heat={heat} crashed={crashed} lines={lines} topic={topic} published={published}
         onPublish={async (headline, quote) => { const r = await publish({ data: { room_id: roomId, headline, quote, ending, heat } }); if (r.ok) { setPublished(true); toast.success(t("Đã đăng lên Bảng Bóc Phốt", "Posted to the Hall of Fame")); } }}
         onAgain={() => { setPhase("lobby"); setTab("hall"); }} /></>
       : <footer className="drama-foot">
@@ -466,11 +466,17 @@ function HallOfFame() {
   </li>)}</ol>;
 }
 
-function ShareCard({ t, cast, ending, heat, crashed, lines, topic, published, onPublish, onAgain }: { t: (vi: string, en: string) => string; cast: string[]; ending: string; heat: number; crashed: boolean; lines: Line[]; topic: string; published: boolean; onPublish: (headline: string, quote: string) => Promise<void>; onAgain: () => void }) {
+function ShareCard({ t, cast, faces, ending, heat, crashed, lines, topic, published, onPublish, onAgain }: { t: (vi: string, en: string) => string; cast: string[]; faces: (PersonaRow | undefined)[]; ending: string; heat: number; crashed: boolean; lines: Line[]; topic: string; published: boolean; onPublish: (headline: string, quote: string) => Promise<void>; onAgain: () => void }) {
   const quote = [...lines].filter((l) => !l.me && !l.system).sort((a, b) => b.text.length - a.text.length)[0];
   const score = redFlagScore(heat, crashed);
   const headline = `${cast.join(" vs ")} — ${ending}`;
+  const facesRef = useRef<HTMLDivElement>(null);
   async function share() {
+    const srcs = Array.from(facesRef.current?.querySelectorAll("img") ?? []).map((i) => i.src);
+    const bitmaps = await Promise.all(cast.slice(0, 3).map(async (_, i) => {
+      const u = srcs[i]; if (!u) return null;
+      try { const b = await (await fetch(u, { mode: "cors" })).blob(); return await createImageBitmap(b); } catch { return null; }
+    }));
     const W = 1080, H = 1350;
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const g = c.getContext("2d")!;
@@ -494,9 +500,15 @@ function ShareCard({ t, cast, ending, heat, crashed, lines, topic, published, on
       const x = 60 + i * (pw + 24);
       g.save(); g.translate(x + pw / 2, photoY + ph / 2); g.rotate((i - 1) * 0.03);
       g.fillStyle = "#fff"; g.fillRect(-pw / 2, -ph / 2, pw, ph);
-      g.fillStyle = "#222"; g.fillRect(-pw / 2 + 14, -ph / 2 + 14, pw - 28, ph - 90);
-      g.fillStyle = "#ffd400"; g.font = `bold ${Math.min(140, pw / 2)}px ${sans}`; g.textAlign = "center";
-      g.fillText(name.charAt(0).toUpperCase(), 0, 20);
+      const iw = pw - 28, ih = ph - 90, ix = -pw / 2 + 14, iy = -ph / 2 + 14;
+      g.fillStyle = "#222"; g.fillRect(ix, iy, iw, ih);
+      const bm = bitmaps[i];
+      if (bm) {
+        const sc = Math.max(iw / bm.width, ih / bm.height); const sw = iw / sc, sh = ih / sc;
+        g.save(); g.filter = "grayscale(0.35) contrast(1.15)";
+        g.drawImage(bm, (bm.width - sw) / 2, Math.max(0, (bm.height - sh) / 3), sw, sh, ix, iy, iw, ih); g.restore();
+      } else { g.fillStyle = "#ffd400"; g.font = `bold ${Math.min(140, pw / 2)}px ${sans}`; g.textAlign = "center"; g.fillText(name.charAt(0).toUpperCase(), 0, 20); }
+      g.textAlign = "center";
       g.fillStyle = "#111"; g.font = `bold 34px ${serif}`; g.fillText(name.toUpperCase(), 0, ph / 2 - 28);
       g.restore();
     });
@@ -523,6 +535,7 @@ function ShareCard({ t, cast, ending, heat, crashed, lines, topic, published, on
   return <div className="drama-end">
     <div className="drama-card">
       <span className="drama-card-tag">☕ {t("TIN NÓNG", "BREAKING TEA")}</span>
+      <div ref={facesRef} className="drama-stack">{faces.slice(0, 3).map((p, i) => <Face key={i} p={p} size={44} />)}</div>
       <h3>{headline}</h3>
       {quote && <blockquote>“{quote.text}” <cite>— {quote.speaker}</cite></blockquote>}
       <p className="drama-score">🚩 Red flag {score}/10</p>
