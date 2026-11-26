@@ -144,6 +144,7 @@ export function DramaRoom() {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [crasher, setCrasher] = useState<CastMember | null>(null);
   const [crashed, setCrashed] = useState(false);
+  const crashedRef = useRef(false);
   const [secret, setSecret] = useState("");
   const [floaters, setFloaters] = useState<{ id: number; e: string; x: number }[]>([]);
   const [shake, setShake] = useState(false);
@@ -198,8 +199,9 @@ export function DramaRoom() {
     if (move) setLines((l) => [...l, { id: ++seq, speaker: t("Bạn", "You"), text: move, me: true }]);
     const isStar = opts.free === false ? false : star;
     const newHeat = finale ? heat : Math.min(100, nextHeat(heat, actionId, !actionId && !!move) + (opts.chaosHeat ?? 0));
-    const crashNow = !finale && shouldCrash(newHeat, crashed, !!crasher, round);
+    const crashNow = !finale && shouldCrash(newHeat, crashedRef.current || crashed, !!crasher, round);
     if (crashNow && crasher) {
+      crashedRef.current = true;
       setLines((l) => [...l, { id: ++seq, speaker: "", text: t(`🔔 ${crasher.name} vừa vào nhóm chat mà không ai mời…`, `🔔 ${crasher.name} joined the chat uninvited…`), system: true }]);
       setShake(true); setTimeout(() => setShake(false), 600); burst("😱", 10);
     }
@@ -219,7 +221,7 @@ export function DramaRoom() {
       const shownLines = wantProof && res.lines.length && !res.lines.some((l) => l.evidence)
         ? res.lines.map((l, i) => i === 0 ? { ...l, evidence: { kind: wantProof, caption: l.text.slice(0, 100) } } : l) : res.lines;
       for (const [i, ln] of shownLines.entries()) {
-        await new Promise((r) => setTimeout(r, i === 0 ? 600 : 2200 + Math.min(1200, ln.text.length * 15)));
+        await new Promise((r) => setTimeout(r, i === 0 ? 900 : 3200 + Math.min(1800, ln.text.length * 20)));
         const burn = isStar && (ln.evidence?.kind === "voice" || !!finale || (crashNow && ln.speaker === crasher?.name) || (ln.lying && newHeat >= 60));
         setLines((l) => [...l, { ...ln, id: ++seq, burn }]);
         setSusp((m) => ({ ...m, [ln.speaker]: suspicionAfter(m[ln.speaker] ?? 30, ln) }));
@@ -267,7 +269,7 @@ export function DramaRoom() {
     const pickS = secrets[Math.floor(Math.random() * secrets.length)];
     setSecret(pickS ? t(pickS[0], pickS[1]) : "");
     setPanicAt(null); setSusp({}); setMySusp(30); setWildUsed([]); setOutcome(null);
-    setLines([]); setHeat(10); setRound(0); setCrashed(false); setEnding(""); setPoll(null); setPolled(false); setChaosUsed([]); setPublished(false); setPaywall(false);
+    setLines([]); setHeat(10); setRound(0); setCrashed(false); crashedRef.current = false; setEnding(""); setPoll(null); setPolled(false); setChaosUsed([]); setPublished(false); setPaywall(false);
     try {
       const room = await startRoom({ data: { topic, cast: cast.map((p) => p.name) } });
       setRoomId(room.room_id); setAccess(room.access); setUnlocked(room.unlocked); setPhase("room");
@@ -279,7 +281,7 @@ export function DramaRoom() {
   // Free spectators: the drama keeps playing by itself until the 10-message cliffhanger.
   useEffect(() => {
     if (phase !== "room" || star || busy || paywall || !roomId || shown === 0 || shown >= FREE_LINE_LIMIT) return;
-    const id = setTimeout(() => void play({}), 2600);
+    const id = setTimeout(() => void play({}), 3600);
     return () => clearTimeout(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, star, busy, paywall, roomId, shown]);
