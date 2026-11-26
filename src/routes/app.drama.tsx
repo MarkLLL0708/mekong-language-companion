@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DramaRoom } from "@/components/tangpt/DramaRoom";
+import { DramaWatch } from "@/components/tangpt/DramaWatch";
 
 export const Route = createFileRoute("/app/drama")({
   head: () => ({ meta: [
@@ -10,5 +11,11 @@ export const Route = createFileRoute("/app/drama")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
-  component: DramaRoom,
+  validateSearch: (s: Record<string, unknown>): { watch?: string } => (typeof s["watch"] === "string" && /^[0-9a-f-]{36}$/i.test(s["watch"]) ? { watch: s["watch"] } : {}),
+  component: DramaPage,
 });
+
+function DramaPage() {
+  const { watch } = Route.useSearch();
+  return watch ? <DramaWatch roomId={watch} /> : <DramaRoom />;
+}

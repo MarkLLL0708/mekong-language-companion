@@ -63,7 +63,8 @@ export const dramaTurn = createServerFn({ method: "POST" })
     speakers: z.array(z.string().max(40)).min(1).max(4),
     topic: z.string().max(200),
     rumor: z.string().max(500),
-    role: z.enum(["them", "me"]),
+    role: z.enum(["them", "me", "watch"]),
+    spectator: z.string().max(40).default(""),
     userGender: z.string().max(20).default("unspecified"),
     accused: z.string().max(40).default(""),
     opening: z.boolean().default(false),
@@ -90,15 +91,18 @@ export const dramaTurn = createServerFn({ method: "POST" })
     const crashRule = data.crashNow && data.crasher
       ? `\nSỰ KIỆN BẤT NGỜ: ${data.crasher.name} tự nhiên nhảy vào nhóm chat không ai mời và tung bằng chứng: "${data.crasherSecret}". ${data.crasher.name} nói ĐẦU TIÊN, kèm một bằng chứng [grab:]/[bill:]/[bank:]/[story:]/[voice:]/[location:]. Người bị lộ hoảng loạn chối, nhịp tim tăng vọt.`
       : "";
+    const specRule = data.spectator ? `\nNGƯỜI LẠ CHEN VÀO: "${data.spectator}" là bạn của người dùng, được mời vào hóng, vừa bình luận (chính là tin nhắn mới nhất). Các nhân vật khựng lại, quay sang gắt: hỏi "${data.spectator} là ai vậy?", bảo lo chuyện nhà mình đi, đừng xen vào, nhưng vẫn bị câu đó làm cay và cãi tiếp.` : "";
     const chaosRule = data.chaos ? `\nTHẺ HỖN LOẠN người dùng vừa tung: ${data.chaos}. Cả nhóm phản ứng ngay với chuyện này.` : "";
     const speakers = data.crashNow && data.crasher ? [data.crasher.name, ...data.speakers] : data.speakers;
     const finaleRule = data.finale ? `\nĐÂY LÀ CẢNH KẾT: người dùng chọn "${data.finale}". Mỗi người phản ứng lần cuối thật kịch tính (năn nỉ, cay cú, khóc, hoặc hả hê).` : "";
-    const seatRule = data.role === "them"
+    const seatRule = data.role === "watch"
+      ? `ĐÂY LÀ DRAMA GIỮA CÁC NHÂN VẬT: ${names.join(", ")} đang cãi nhau gay gắt với NHAU về chuyện trên. Người dùng là bạn chung trong nhóm, đứng xem hóng nhưng bị cả hai liên tục lôi vào ("bạn nói coi ai đúng?"), kể lể, tung bằng chứng về nhau, cà khịa, bảo nhau im đi.`
+      : data.role === "them"
       ? `NGƯỜI BỊ BẮT QUẢ TANG là ${data.accused || names[0]} — người yêu của người dùng. ${data.accused || names[0]} liên tục bịa lý do, chối, năn nỉ người dùng tin mình, càng nói càng lòi đuôi (nói dối thì gắn [lie]). Người khác (nếu có) là bạn bè/tình địch đứng về phía người dùng, vạch trần ${data.accused || names[0]}. Người dùng là nạn nhân và là người phán xét.`
       : `NGƯỜI BỊ BẮT QUẢ TANG là NGƯỜI DÙNG: người dùng bắt cá nhiều tay / nói dối. ${names.join(", ")} đều là người yêu của người dùng và vừa phát hiện ra nhau. Họ cùng dồn người dùng vào góc, tra hỏi, đòi giải thích, tung bằng chứng, đồng thời cà khịa nhau ("ai là chính thất?"), ghen tuông, đôi khi lôi kéo người dùng chọn mình. Không ai được nói dối thay người dùng.`;
     const count = data.opening ? (data.role === "them" ? 1 : Math.min(2, speakers.length)) : Math.min(speakers.length + 1, remaining);
     const openRule = data.opening
-      ? (data.role === "them" ? `\nĐÂY LÀ TIN MỞ MÀN: chỉ ${data.accused || names[0]} nhắn 1 tin cho người dùng, hoảng hốt bịa lý do trước khi người dùng kịp nổi giận. Kết thúc bằng một câu khiến người dùng muốn trả lời.` : `\nĐÂY LÀ TIN MỞ MÀN: những người yêu vừa phát hiện ra nhau, mỗi người nhắn 1 tin chất vấn người dùng, có một bằng chứng. Kết thúc để người dùng phải trả lời.`)
+      ? (data.role === "watch" ? `\nĐÂY LÀ TIN MỞ MÀN: hai nhân vật mở màn cãi nhau, một người tố người kia, người kia cãi lại, rồi tag người dùng vào phân xử.` : data.role === "them" ? `\nĐÂY LÀ TIN MỞ MÀN: chỉ ${data.accused || names[0]} nhắn 1 tin cho người dùng, hoảng hốt bịa lý do trước khi người dùng kịp nổi giận. Kết thúc bằng một câu khiến người dùng muốn trả lời.` : `\nĐÂY LÀ TIN MỞ MÀN: những người yêu vừa phát hiện ra nhau, mỗi người nhắn 1 tin chất vấn người dùng, có một bằng chứng. Kết thúc để người dùng phải trả lời.`)
       : "";
     const system = `Bạn là đạo diễn một nhóm chat drama hóng biến kiểu reality show Việt Nam. KHÔNG phải tòa án: không dùng từ thẩm phán, nhân chứng, phiên tòa, tuyên án.
 Nhân vật:
@@ -107,7 +111,7 @@ Người dùng là NHÂN VẬT CHÍNH, giới tính ${you}. Tình huống: ${dat
 ${seatRule}
 MỌI tin nhắn nói TRỰC TIẾP với người dùng hoặc về người dùng. Nhân vật xưng hô đúng giới tính người dùng. Không nói chuyện phiếm ngoài lề. Sau mỗi lượt, dừng lại chờ người dùng phản ứng.
 Độ nóng hiện tại: ${data.heat}/100 — càng nóng càng gay gắt, cà khịa, bảo nhau im đi, mỉa mai (chửi nhẹ kiểu "ê im đi", "xạo vừa thôi", không tục tĩu nặng, không phân biệt, không bạo lực).
-Mỗi nhân vật giọng vùng miền riêng, tin nhắn ngắn như chat thật, dùng emoji.${openRule}${crashRule}${chaosRule}${finaleRule}
+Mỗi nhân vật giọng vùng miền riêng, tin nhắn ngắn như chat thật, dùng emoji.${openRule}${crashRule}${specRule}${chaosRule}${finaleRule}
 Viết ${count} tin nhắn, chỉ các nhân vật: ${speakers.join(", ")}. Định dạng mỗi dòng: Tên: [bpm=NN] nội dung.
 - bpm là nhịp tim 60-180: bình tĩnh ~75, chột dạ/nói dối >130. Nếu nhân vật đang nói dối thêm [lie] sau bpm.
 - Thỉnh thoảng (tối đa 1 lần mỗi lượt) một nhân vật tung bằng chứng: thêm [grab: cuốc Grab lúc mấy giờ đi đâu] hoặc [bill: tên quán/nhà hàng, giờ, món cho 2 người] hoặc [bank: tên cửa hàng, giờ, số tiền bị trừ] hoặc [story: mô tả story close friends] hoặc [voice: câu ghi âm bị lộ] hoặc [location: địa điểm định vị bị lộ]. Mô tả ngắn, cụ thể (giờ, địa điểm, tên quán).

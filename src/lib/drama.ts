@@ -148,7 +148,8 @@ export function shouldPoll(round: number, polled: boolean) { return !polled && r
 
 // ---- Hot Seat structure: the user is always the main character ----
 /** "them" = the user's partner got caught; "me" = the user got caught two-timing/lying. */
-export type HotSeat = "them" | "me";
+/** "watch" = bystander: companions fight each other and drag the user in as the mutual friend. */
+export type HotSeat = "them" | "me" | "watch";
 export type DatingPref = "female" | "male";
 export type Scenario = { id: string; emoji: string; title: [string, string]; setup: [string, string] };
 
@@ -164,6 +165,14 @@ export const SCENARIOS: Record<HotSeat, Scenario[]> = {
     { id: "grab-receipt", emoji: "🛵", title: ["Hóa đơn Grab 3 giờ sáng", "The 3 AM Grab receipt"], setup: ["Tài khoản Grab dùng chung cho thấy bạn được thả ở một chung cư lạ lúc 3 giờ 40 sáng và tới trưa mới rời đi.", "Your shared Grab account shows you were dropped at an unknown apartment at 3:40 AM and didn't leave until noon."] },
     { id: "same-cafe", emoji: "☕", title: ["Hai người, một quán cà phê", "Two dates, one café"], setup: ["Bạn hẹn người này 2 giờ và người kia 3 giờ 30 ở cùng một quán, nhưng người đầu tới trễ và cả hai tới bàn cùng lúc.", "You booked one date at 2 PM and the other at 3:30 PM at the same café — the first ran late and both arrived at your table at once."] },
     { id: "burner", emoji: "🕶️", title: ["Tài khoản clone thả tim", "The burner account"], setup: ["Bạn nói “ít dùng mạng xã hội”, nhưng tài khoản clone 0 bài đăng của bạn bị bắt gặp thả thính dưới ảnh nhiều người.", "You claim you “barely use social media”, but your 0-post burner account was caught leaving flirty comments on lots of photos."] },
+  ],
+  watch: [
+    { id: "stolen-crush", emoji: "🐍", title: ["Cướp crush của bạn thân", "Stole the best friend's crush"], setup: ["Hai đứa bạn thân trong nhóm phát hiện cùng hẹn hò một người. Một đứa bảo đứa kia “cướp trắng trợn”, và cả hai đòi bạn đứng về phe mình.", "Two best friends in your group chat found out they're dating the same person. One says the other stole them — and both demand you pick a side."] },
+    { id: "leaked-screenshot", emoji: "📸", title: ["Ai leak ảnh chụp màn hình?", "Who leaked the screenshot?"], setup: ["Ảnh chụp tin nhắn nói xấu bị lộ ra ngoài. Hai người đổ lỗi cho nhau, và bạn là người duy nhất đã thấy cả hai đoạn chat.", "A screenshot of private trash talk got leaked. Two of them blame each other — and you're the only one who saw both chats."] },
+    { id: "wedding-plus-one", emoji: "💒", title: ["Dẫn người yêu cũ đi đám cưới", "Brought the ex to the wedding"], setup: ["Một người dẫn người yêu cũ của người kia đi đám cưới bạn chung. Cả bàn tiệc chết lặng, và giờ họ cãi nhau trong nhóm chat.", "One of them brought the other's ex to a mutual friend's wedding. The whole table froze — now they're fighting in the group chat."] },
+    { id: "money-owed", emoji: "💸", title: ["Nợ tiền chuyến Đà Lạt", "The unpaid Da Lat trip"], setup: ["Sau chuyến Đà Lạt, một người chưa trả tiền phòng 3 tháng nhưng vừa đăng ảnh túi hiệu mới.", "After the Da Lat trip, one of them hasn't paid their share in 3 months — but just posted a brand-new designer bag."] },
+    { id: "secret-group", emoji: "🤫", title: ["Nhóm chat bí mật thiếu một người", "The secret group chat"], setup: ["Một người phát hiện có nhóm chat bí mật không có mình, và người tạo nhóm đang ngồi ngay đây.", "One of them discovered a secret group chat without them — and the person who made it is right here."] },
+    { id: "birthday-snub", emoji: "🎉", title: ["Không được mời sinh nhật", "Left off the birthday list"], setup: ["Một người tổ chức sinh nhật hoành tráng mà không mời người kia, rồi đăng story tag cả nhóm, trừ đúng một người.", "One threw a huge birthday party without inviting the other, then posted a story tagging everyone — except them."] },
   ],
   them: [
     { id: "birthday", emoji: "🎂", title: ["Quên sinh nhật bạn", "Forgot your birthday"], setup: ["Người yêu bỏ lỡ bữa tối sinh nhật bạn và nói điện thoại hết pin, kẹt ở công ty tới nửa đêm.", "Your partner missed your birthday dinner and claims their phone died and they were stuck at work until midnight."] },
@@ -210,13 +219,18 @@ export function castPool<T extends { gender: string }>(people: T[], pref: Dating
   return people.filter((p) => p.gender === pref);
 }
 /** "them": 1 accused partner (+1 optional rival). "me": 2–3 lovers who found out about each other. */
-export function castLimits(seat: HotSeat) { return seat === "me" ? { min: 2, max: 3 } : { min: 1, max: 2 }; }
+export function castLimits(seat: HotSeat) { return seat === "me" || seat === "watch" ? { min: 2, max: 3 } : { min: 1, max: 2 }; }
 
 export const SEAT_ENDINGS: Record<HotSeat, { id: string; emoji: string; vi: string; en: string }[]> = {
   them: [
     { id: "dump", emoji: "💔", vi: "Dọn đồ đi. Chia tay.", en: "Pack your bags. We're done." },
     { id: "forgive", emoji: "😈", vi: "Tha, nhưng nộp điện thoại + bao 1 bữa 5 sao", en: "Forgiven — but I get your phone and a 5-star dinner" },
     { id: "switch", emoji: "🔄", vi: "Thật ra… mình thích kẻ phá đám hơn", en: "Actually… I like the crasher better" },
+  ],
+  watch: [
+    { id: "sideA", emoji: "🤝", vi: "Mình đứng về phe người bị oan", en: "I'm siding with whoever got wronged" },
+    { id: "makeup", emoji: "🫂", vi: "Ôm nhau làm hòa đi, cả hai", en: "Hug it out, both of you" },
+    { id: "leave", emoji: "🚪", vi: "Mình rời nhóm, mệt quá", en: "I'm leaving this group chat" },
   ],
   me: [
     { id: "pickone", emoji: "💘", vi: "Chọn một người, xin lỗi người kia", en: "Choose one, apologise to the other" },
@@ -233,6 +247,13 @@ export const SEAT_MOVES: Record<HotSeat, { id: ActionId; emoji: string; vi: stri
     { id: "redflag", emoji: "🚩", vi: "Nhìn nhịp tim của anh/em kìa", en: "Look at your heart rate right now" },
     { id: "side", emoji: "🫣", vi: "Người đó là ai?", en: "Who is that person?" },
     { id: "twist", emoji: "🌀", vi: "Mình biết hết rồi đó", en: "I already know everything" },
+  ],
+  watch: [
+    { id: "explain", emoji: "🍿", vi: "Khoan, kể lại từ đầu coi", en: "Wait, start from the beginning" },
+    { id: "receipts", emoji: "📱", vi: "Có bằng chứng không? Gửi đây", en: "Got proof? Send it" },
+    { id: "side", emoji: "🫣", vi: "Thật ra mình đứng về phe…", en: "Honestly, I'm on the side of…" },
+    { id: "redflag", emoji: "🚩", vi: "Cả hai đều có lỗi đó", en: "You're both wrong here" },
+    { id: "twist", emoji: "🌀", vi: "Mình biết một bí mật…", en: "I know a secret…" },
   ],
   me: [
     { id: "explain", emoji: "💼", vi: "Đó chỉ là chuyện công việc!", en: "It was just work!" },

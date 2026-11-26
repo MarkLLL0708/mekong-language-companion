@@ -36,7 +36,7 @@ export function rollWildcard(round: number, used: string[], rand: () => number =
 }
 
 export type Outcome = { emoji: string; vi: string; en: string };
-export function rankOutcome(seat: "them" | "me", userSusp: number, maxRival: number, heat: number): Outcome {
+export function rankOutcome(seat: "them" | "me" | "watch", userSusp: number, maxRival: number, heat: number): Outcome {
   if (heat >= 95) return { emoji: "💥", vi: "Vỡ trận toàn tập", en: "Total Meltdown" };
   if (seat === "me") {
     if (userSusp <= 25) return { emoji: "🏆", vi: "Cao thủ thoát hiểm", en: "The Smooth Operator" };

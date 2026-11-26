@@ -10,3 +10,9 @@ describe("hot seat drama", () => {
     expect(castPool([{ gender: "male", n: "Hoàng" }, { gender: "female", n: "Linh" }], "female").map((p) => p.n)).toEqual(["Linh"]));
   it("each side has its own endings", () => expect(SEAT_ENDINGS.me[0]!.id).not.toBe(SEAT_ENDINGS.them[0]!.id));
 });
+
+import { castLimits as cl, SCENARIOS as SC } from "./drama";
+describe("bystander mode", () => {
+  it("needs 2–3 characters fighting each other", () => { expect(cl("watch")).toEqual({ min: 2, max: 3 }); });
+  it("has its own scenarios", () => { expect(SC.watch.length).toBe(6); });
+});

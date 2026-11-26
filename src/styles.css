@@ -1249,3 +1249,7 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 .proof-tag{font-size:.72rem}
 .proof-bill-meta{font-size:.75rem}
 @media(prefers-reduced-motion:reduce){.drama-heat[data-tier="hot"] span{animation:none}}
+
+.drama-watchers { position: absolute; top: -4px; right: -6px; display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--primary); color: var(--primary-foreground); }
+.drama-watchers svg { width: 11px; height: 11px; }
+.drama-head .drama-x { position: relative; }

@@ -3,7 +3,8 @@ import { MAX_ROUNDS } from "@/lib/drama";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PANIC_SECONDS, needsPanic, rankOutcome, rollWildcard, suspicionAfter, userSuspicionAfter, type Outcome } from "@/lib/drama-intensity";
 import { Link } from "@tanstack/react-router";
-import { Crown, Flame, HeartPulse, Lock, Play, Share2, Send, Sparkles, Trophy, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Crown, Eye, Flame, UserPlus, HeartPulse, Lock, Play, Share2, Send, Sparkles, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import {
 } from "@/lib/drama";
 
 type Phase = "lobby" | "room" | "ended";
-type Line = Partial<RichLine> & { speaker: string; text: string; id: number; me?: boolean; system?: boolean; burn?: boolean; wild?: { kind: EvidenceKind; caption: string } };
+type Line = Partial<RichLine> & { speaker: string; text: string; id: number; me?: boolean; spec?: string; system?: boolean; burn?: boolean; wild?: { kind: EvidenceKind; caption: string } };
 type Poll = { a: string; b: string; pick?: string; until: number };
 let seq = 0;
 
@@ -166,6 +167,9 @@ export function DramaRoom() {
   const [wildUsed, setWildUsed] = useState<string[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const feed = useRef<HTMLDivElement>(null);
+  const chanRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const pendingRef = useRef<{ name: string; text: string }[]>([]);
+  const [watchers, setWatchers] = useState(0);
   const star = canAct(access, unlocked);
 
   const bySlug = useMemo(() => new Map(people.map((p) => [p.slug, p])), [people]);
@@ -178,6 +182,49 @@ export function DramaRoom() {
   useEffect(() => { if (paywall) void wallet().then((w) => setBalance(w.balance)).catch(() => setBalance(0)); }, [paywall, wallet]);
   useEffect(() => { if (!poll || poll.pick) return; const id = setTimeout(() => setPoll(null), Math.max(0, poll.until - Date.now())); return () => clearTimeout(id); }, [poll]);
 
+  // Live spectators: friends join a broadcast channel; the host streams the chat and receives their comments.
+  useEffect(() => {
+    if (!roomId || phase === "lobby") return;
+    const ch = supabase.channel(`drama-${roomId}`, { config: { broadcast: { self: false }, presence: { key: `host-${roomId}` } } });
+    ch.on("broadcast", { event: "hello" }, () => { snapshot(); })
+      .on("broadcast", { event: "comment" }, ({ payload }) => {
+        const p = payload as { name?: string; text?: string; emoji?: string };
+        if (p.emoji) { burst(String(p.emoji).slice(0, 4), 4); return; }
+        const name = String(p.name ?? "").trim().slice(0, 24) || "Friend"; const text = String(p.text ?? "").trim().slice(0, 200);
+        if (!text) return;
+        pendingRef.current.push({ name, text }); setTick((n) => n + 1);
+      })
+      .on("presence", { event: "sync" }, () => setWatchers(Math.max(0, Object.keys(ch.presenceState()).length - 1)))
+      .subscribe((st) => { if (st === "SUBSCRIBED") void ch.track({ host: true }); });
+    chanRef.current = ch;
+    return () => { chanRef.current = null; void supabase.removeChannel(ch); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId, phase === "lobby"]);
+  const snapshot = () => {
+    const st = stateRef.current;
+    void chanRef.current?.send({ type: "broadcast", event: "state", payload: st });
+  };
+  const [tick, setTick] = useState(0);
+  const stateRef = useRef<unknown>(null);
+  useEffect(() => {
+    stateRef.current = { topic, heat, round, ended: phase === "ended", busy, cast: active, lines: lines.slice(-40).map(({ id, speaker, text, me, system, evidence, spec }) => ({ id, speaker, text, me, system, evidence, spec })) };
+    snapshot();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines, heat, round, phase, busy]);
+  useEffect(() => {
+    if (busy || phase !== "room" || !pendingRef.current.length) return;
+    const c = pendingRef.current.shift()!;
+    void play({ move: c.text, spectator: c.name });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, busy, phase]);
+  const invite = async () => {
+    const url = `${window.location.origin}/app/drama?watch=${roomId}`;
+    try {
+      if (navigator.share) await navigator.share({ title: t("Vào hóng drama với mình!", "Come watch my drama!"), url });
+      else { await navigator.clipboard.writeText(url); toast.success(t("Đã copy link mời bạn bè", "Invite link copied")); }
+    } catch { /* share cancelled */ }
+  };
+
   const burst = (e: string, n = 6) => {
     const items = Array.from({ length: n }, () => ({ id: ++seq, e, x: 10 + Math.random() * 80 }));
     setFloaters((f) => [...f, ...items]);
@@ -188,7 +235,7 @@ export function DramaRoom() {
   const chooseSeat = (s: HotSeat) => { setSeat(s); setScenarioId(SCENARIOS[s][0]!.id); setPicked((p) => p.slice(0, castLimits(s).max)); };
   const choosePref = (g: DatingPref) => { setPref(g); setPicked([]); };
 
-  async function play(opts: { move?: string; actionId?: ActionId | null; target?: string | null; finale?: string; chaos?: string; chaosHeat?: number; room?: string; free?: boolean; opening?: boolean; proof?: EvidenceKind }) {
+  async function play(opts: { move?: string; actionId?: ActionId | null; target?: string | null; finale?: string; chaos?: string; chaosHeat?: number; room?: string; free?: boolean; opening?: boolean; proof?: EvidenceKind; spectator?: string }) {
     const { move = "", actionId = null, target = null, finale = "", chaos = "" } = opts;
     const wantProof: EvidenceKind | null = opts.proof ?? (actionId === "receipts" && seat === "them" ? "bill" : null);
     const rid = opts.room ?? roomId;
@@ -196,7 +243,7 @@ export function DramaRoom() {
     setBusy(true);
     if ((move || actionId || chaos) && panicAt !== null) { const secs = (Date.now() - panicAt) / 1000; setMySusp((v) => userSuspicionAfter(v, secs)); if (secs <= 10) burst("🧊", 4); }
     setPanicAt(null);
-    if (move) setLines((l) => [...l, { id: ++seq, speaker: t("Bạn", "You"), text: move, me: true }]);
+    if (move) setLines((l) => [...l, opts.spectator ? { id: ++seq, speaker: `👀 ${opts.spectator}`, text: move, me: true, spec: opts.spectator } : { id: ++seq, speaker: t("Bạn", "You"), text: move, me: true }]);
     const isStar = opts.free === false ? false : star;
     const newHeat = finale ? heat : Math.min(100, nextHeat(heat, actionId, !actionId && !!move) + (opts.chaosHeat ?? 0));
     const crashNow = !finale && shouldCrash(newHeat, crashedRef.current || crashed, !!crasher, round);
@@ -208,12 +255,12 @@ export function DramaRoom() {
     const lastSpeakers = lines.filter((l) => !l.me && !l.system).slice(-2).map((l) => l.speaker);
     const accused = seat === "them" ? cast[0]?.name ?? "" : "";
     const speakers = finale || opts.opening ? (opts.opening && seat === "them" ? [accused] : active) : pickSpeakers(active, lastSpeakers, target ?? (seat === "them" && Math.random() < 0.6 ? accused : null));
-    const history = [...lines, ...(move ? [{ id: 0, speaker: "Người dùng", text: move, me: true } as Line] : [])].filter((l) => !l.system).map((l) => ({ speaker: l.me ? "Người dùng" : l.speaker, text: l.text.slice(0, 400) }));
+    const history = [...lines, ...(move ? [{ id: 0, speaker: "Người dùng", text: move, me: true, spec: opts.spectator } as Line] : [])].filter((l) => !l.system).map((l) => ({ speaker: l.spec ? `Bạn của người dùng (${l.spec})` : l.me ? "Người dùng" : l.speaker, text: l.text.slice(0, 400) }));
     try {
       const res = await turn({ data: {
         room_id: rid, cast: cast.map(toMember).concat(crashed && crasher ? [crasher] : []), speakers, topic, rumor: SCENARIO_PROOF[scenario.id] ? `${rumor} ${t("Bằng chứng đã ghim trong nhóm", "Proof pinned in the chat")}: ${SCENARIO_PROOF[scenario.id]!.venue ?? ""} ${SCENARIO_PROOF[scenario.id]!.time} — ${SCENARIO_PROOF[scenario.id]!.caption[li]}`.slice(0, 500) : rumor, role, lang, heat: newHeat,
         history: history.slice(-20), userMove: move, chaos: wantProof ? `${chaos} BẮT BUỘC: tin nhắn đầu tiên kèm [${wantProof}: tên chỗ, giờ, chi tiết cụ thể].`.trim().slice(0, 200) : chaos, crasher, crashNow, crasherSecret: secret, finale,
-        userGender: profile?.gender ?? "unspecified", accused, opening: !!opts.opening,
+        userGender: profile?.gender ?? "unspecified", accused, spectator: opts.spectator ?? "", opening: !!opts.opening,
       } });
       if (res.blocked) { setPaywall(true); return; }
       if (!res.lines.length) toast.error(t("Cả nhóm im re… thử lại nhé", "Everyone went quiet… try again"));
@@ -344,11 +391,12 @@ export function DramaRoom() {
       <div className="drama-chips">
         <button type="button" aria-pressed={seat === "them"} onClick={() => chooseSeat("them")}>🕵️ {t("Người yêu mình", "My partner")}</button>
         <button type="button" aria-pressed={seat === "me"} onClick={() => chooseSeat("me")}>🚨 {t("Chính mình!", "Me!")}</button>
+        <button type="button" aria-pressed={seat === "watch"} onClick={() => chooseSeat("watch")}>🍿 {t("Chỉ hóng thôi", "Just watching")}</button>
       </div>
       <h2>{t("3. Chuyện gì đã xảy ra?", "3. What happened?")}</h2>
       <div className="drama-chips">{SCENARIOS[seat].map((x) => <button key={x.id} type="button" aria-pressed={scenarioId === x.id} onClick={() => setScenarioId(x.id)}>{x.emoji} {x.title[li]}</button>)}</div>
       <p className="drama-plan">{scenario.setup[li]}</p>
-      <h2>{seat === "them" ? t("4. Chọn người yêu bị bắt quả tang (+1 bạn thân nếu muốn)", "4. Pick your partner who got caught (+1 friend optional)") : t("4. Chọn 2–3 người yêu vừa phát hiện ra nhau", "4. Pick the 2–3 lovers who just found out")} <small>{picked.length}/{limits.max}</small></h2>
+      <h2>{seat === "watch" ? t("4. Chọn 2–3 người đang cãi nhau", "4. Pick 2–3 people who are fighting") : seat === "them" ? t("4. Chọn người yêu bị bắt quả tang (+1 bạn thân nếu muốn)", "4. Pick your partner who got caught (+1 friend optional)") : t("4. Chọn 2–3 người yêu vừa phát hiện ra nhau", "4. Pick the 2–3 lovers who just found out")} <small>{picked.length}/{limits.max}</small></h2>
       {!pref ? <p className="drama-loading">{t("Chọn bước 1 trước nhé", "Choose step 1 first")}</p>
         : <div className="drama-pick">{all === null ? <p className="drama-loading">{t("Đang mời mọi người vào phòng…", "Getting everyone in the room…")}</p> : pool.map((p) => <button key={p.slug} type="button" aria-pressed={picked.includes(p.slug)} onClick={() => toggle(p.slug)} className="drama-pick-item"><Face p={p} size={56} /><span>{p.name}{seat === "them" && picked[0] === p.slug ? " 🚨" : ""}</span></button>)}</div>}
       <Button size="lg" className="drama-start" disabled={!pref || picked.length < limits.min} onClick={() => void start()}><Sparkles aria-hidden /> {t("Bắt đầu drama", "Start the drama")}</Button>
@@ -364,6 +412,7 @@ export function DramaRoom() {
       </div>
       {star ? <span className="drama-badge star"><Crown aria-hidden /> {t("Chính", "Star")}</span>
         : <span className="drama-badge">👀 {Math.min(shown, FREE_LINE_LIMIT)}/{FREE_LINE_LIMIT}</span>}
+      <button type="button" className="drama-x" aria-label={t("Mời bạn bè vào hóng", "Invite friends to watch")} onClick={() => void invite()}><UserPlus />{watchers > 0 && <small className="drama-watchers"><Eye aria-hidden />{watchers}</small>}</button>
       <button type="button" className="drama-x" aria-label={t("Rời phòng", "Leave room")} onClick={() => setPhase("lobby")}><X /></button>
     </header>
     {star && <div className="drama-meters" aria-label={t("Đồng hồ nghi ngờ", "Suspicion meters")}>
