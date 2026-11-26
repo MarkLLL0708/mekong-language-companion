@@ -71,7 +71,7 @@ export function CreditsPage() {
     <div className="grid gap-4 sm:grid-cols-2">
       {(packs ?? []).filter((pack) => !pack.credits).map((pack) => {
         const bullets = t(pack.description_vi, pack.description_en).split("+").map((s) => s.trim()).filter(Boolean);
-        return <article key={pack.pack_type} className={`glass-sheet flex flex-col gap-4 rounded-[24px] border p-6 ${pack.recommended ? "border-primary bg-primary/10" : "border-border"}`}>
+        return <article key={pack.pack_type} className={`vip-pass glass-sheet flex flex-col gap-4 rounded-[24px] border p-6 ${pack.recommended ? "vip-pass-gold border-primary" : "border-border"}`}>
           {pack.recommended && <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground"><Crown className="size-3.5" />{t("Đáng giá nhất", "Best value")}</span>}
           <h2 className="text-xl font-extrabold">{t(pack.name_vi, pack.name_en)}</h2>
           <p className="text-3xl font-extrabold">{vnd(pack.price_vnd)}<span className="text-base font-medium text-muted-foreground"> / {pack.duration_days} {t("ngày", "days")}</span></p>

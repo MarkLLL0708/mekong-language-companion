@@ -357,7 +357,7 @@ export function DramaRoom() {
   return <RoomFocus><div className={`drama-room ${shake ? "drama-shake" : ""}`}>
     <header className="drama-head">
       <div className="drama-stack">{cast.map((c) => <Face key={c.slug} p={c} size={34} />)}{crashed && <Face p={crasherRow} size={34} />}</div>
-      <div className="drama-heat" role="meter" aria-valuenow={heat} aria-valuemin={0} aria-valuemax={100} aria-label={t("Độ nóng", "Heat")}>
+      <div className="drama-heat" data-tier={heat >= 75 ? "hot" : heat >= 45 ? "warm" : "cool"} role="meter" aria-valuenow={heat} aria-valuemin={0} aria-valuemax={100} aria-label={t("Độ nóng", "Heat")}>
         <span style={{ width: `${heat}%` }} /><em>{t("Vòng", "Round")} {Math.min(round + 1, MAX_ROUNDS)}/{MAX_ROUNDS} · 🔥 {heat}%</em>
       </div>
       {star ? <span className="drama-badge star"><Crown aria-hidden /> {t("Chính", "Star")}</span>
