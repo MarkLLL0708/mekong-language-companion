@@ -1241,7 +1241,7 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 @keyframes heat-beat{0%,100%{filter:brightness(1)}15%{filter:brightness(1.35)}30%{filter:brightness(1)}45%{filter:brightness(1.2)}}
 /* VIP passes */
 .vip-pass{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--surface-raised),var(--surface))!important}
-.vip-pass:after{content:"";position:absolute;left:0;right:0;top:118px;border-top:2px dashed var(--border)}
+.vip-pass ul{border-top:2px dashed var(--border);padding-top:14px}
 .vip-pass-gold{background:linear-gradient(160deg,color-mix(in oklab,var(--accent-2) 22%,var(--surface-raised)),var(--surface))!important;box-shadow:0 24px 60px -28px var(--accent-2)}
 .vip-pass-gold h2{color:var(--accent-2)}
 /* Torn-paper receipts */
