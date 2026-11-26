@@ -1,5 +1,6 @@
 import { PAYWALL_OFF } from "@/lib/test-mode";
 import type React from "react";
+import { useDramaReading } from "@/hooks/use-drama-reading";
 import { MAX_ROUNDS } from "@/lib/drama";
 import { beatNarration, openingNarration, suspicionMood, watchUrl, type Narration } from "@/lib/drama-narrator";
 import { DramaTurnControl, dramaSecondsLeft, waitForDramaMessage } from "@/lib/drama-turn-control";
@@ -7,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PANIC_SECONDS, needsPanic, rankOutcome, rollWildcard, suspicionAfter, userSuspicionAfter, type Outcome } from "@/lib/drama-intensity";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Copy, Crown, Eye, Flame, UserPlus, Lock, Play, Share2, Send, Sparkles, Trophy, X } from "lucide-react";
+import { ArrowDown, Copy, Crown, Eye, Flame, UserPlus, Lock, Play, Share2, Send, Sparkles, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ import { voiceTts } from "@/lib/voice.functions";
 import { useProfile } from "@/lib/tangpt-profile";
 import {
   CHAOS_CARDS, FREE_LINE_LIMIT, REACTIONS, ROOM_UNLOCK_CREDITS, SCENARIOS, SEAT_ENDINGS, SEAT_MOVES,
-  canAct, castLimits, castPool, isFinale, nextHeat, pickCrasher, pickSpeakers, redFlagScore, shouldCrash, shouldPoll,
+  canAct, castLimits, castPool, isFinale, nextHeat, pickSpeakers, redFlagScore, shouldPoll,
   SCENARIO_PROOF, type ScenarioProof, type ActionId, type CastMember, type DatingPref, type HotSeat, type RichLine, type EvidenceKind, type RoomAccess,
 } from "@/lib/drama";
 
@@ -157,10 +158,6 @@ export function DramaRoom() {
   linesRef.current = lines;
   const [draft, setDraft] = useState("");
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const [crasher, setCrasher] = useState<CastMember | null>(null);
-  const [crashed, setCrashed] = useState(false);
-  const crashedRef = useRef(false);
-  const [secret, setSecret] = useState("");
   const [floaters, setFloaters] = useState<{ id: number; e: string; x: number }[]>([]);
   const [shake, setShake] = useState(false);
   const [ending, setEnding] = useState("");
@@ -180,7 +177,7 @@ export function DramaRoom() {
   const [mySusp, setMySusp] = useState(30);
   const [wildUsed, setWildUsed] = useState<string[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const feed = useRef<HTMLDivElement>(null);
+  const { feed, onScroll, jump, unread } = useDramaReading(lines.at(-1)?.id, typingSpeaker, roomId);
   const chanRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const pendingRef = useRef<{ name: string; text: string }[]>([]);
   const [watchers, setWatchers] = useState(0);
@@ -189,10 +186,9 @@ export function DramaRoom() {
   const bySlug = useMemo(() => new Map(people.map((p) => [p.slug, p])), [people]);
   const byName = useMemo(() => new Map(people.map((p) => [p.name, p])), [people]);
   const cast = picked.map((s) => bySlug.get(s)).filter(Boolean) as PersonaRow[];
-  const active = [...cast.map((c) => c.name), ...(crashed && crasher ? [crasher.name] : [])];
+  const active = cast.map((c) => c.name);
   const shown = lines.filter((l) => !l.me && !l.system).length;
 
-  useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" }); }, [lines, busy, typingSpeaker]);
   useEffect(() => () => turnControl.current.cancel(), []);
   useEffect(() => {
     if (phase !== "lobby") return;
@@ -227,7 +223,7 @@ export function DramaRoom() {
   const [tick, setTick] = useState(0);
   const stateRef = useRef<unknown>(null);
   useEffect(() => {
-    stateRef.current = { topic, heat, round, ended: phase === "ended", busy, cast: active, lines: lines.slice(-40).map(({ id, speaker, text, me, system, evidence, spec, narr, event }) => ({ id, speaker, text, me, system, evidence, spec, narr, event })) };
+    stateRef.current = { topic, heat, round, ended: phase === "ended", busy, cast: active, lines: lines.map(({ id, speaker, text, me, system, evidence, spec, narr, event }) => ({ id, speaker, text, me, system, evidence, spec, narr, event })) };
     snapshot();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lines, heat, round, phase, busy]);
@@ -272,23 +268,16 @@ export function DramaRoom() {
     if (move) setLines((l) => [...l, opts.spectator ? { id: ++seq, speaker: `👀 ${opts.spectator}`, text: move, me: true, spec: opts.spectator } : { id: ++seq, speaker: t("Bạn", "You"), text: move, me: true }]);
     const isStar = opts.free === false ? false : star;
     const newHeat = finale ? heat : Math.min(100, nextHeat(heat, actionId, !actionId && !!move) + (opts.chaosHeat ?? 0));
-    const crashNow = !finale && shouldCrash(newHeat, crashedRef.current || crashed, !!crasher, round);
-    if (crashNow && crasher) {
-      crashedRef.current = true;
-      setCrashed(true);
-      setLines((l) => [...l, { id: ++seq, speaker: "", text: t(`${crasher.name} vừa xông vào`, `${crasher.name} crashed the chat`), system: true, event: { icon: "🚪", title: t(`${crasher.name} xông vào!`, `${crasher.name} crashed in!`), sub: t("Không ai mời", "Uninvited"), face: crasher.name } }]);
-      setShake(true); setTimeout(() => setShake(false), 600); burst("😱", 10);
-    }
     const lastSpeakers = visibleLines.filter((l) => !l.me && !l.system).slice(-2).map((l) => l.speaker);
     const accused = seat === "them" ? cast[0]?.name ?? "" : "";
     const speakers = finale || opts.opening ? (opts.opening && seat === "them" ? [accused] : active) : pickSpeakers(active, lastSpeakers, target ?? (interruptedSpeaker || (seat === "them" && Math.random() < 0.6 ? accused : null)));
-    const firstSpeaker = crashNow && crasher ? crasher.name : speakers[0] ?? cast[0]?.name ?? "";
+    const firstSpeaker = speakers[0] ?? cast[0]?.name ?? "";
     typingRef.current = firstSpeaker; setTypingSpeaker(firstSpeaker);
     const history = [...visibleLines, ...(move ? [{ id: 0, speaker: "Người dùng", text: move, me: true, spec: opts.spectator } as Line] : [])].filter((l) => !l.system).map((l) => ({ speaker: l.spec ? `Bạn của người dùng (${l.spec})` : l.me ? "Người dùng" : l.speaker, text: l.text.slice(0, 400) }));
     try {
       const res = await turn({ data: {
-        room_id: rid, cast: cast.map(toMember).concat(crashed && crasher ? [crasher] : []), speakers, topic, rumor: SCENARIO_PROOF[scenario.id] ? `${rumor} ${t("Bằng chứng đã ghim trong nhóm", "Proof pinned in the chat")}: ${SCENARIO_PROOF[scenario.id]!.venue ?? ""} ${SCENARIO_PROOF[scenario.id]!.time} — ${SCENARIO_PROOF[scenario.id]!.caption[li]}`.slice(0, 500) : rumor, role, lang, heat: newHeat,
-        history: history.slice(-20), userMove: move, chaos: wantProof ? `${chaos} BẮT BUỘC: tin nhắn đầu tiên kèm [${wantProof}: tên chỗ, giờ, chi tiết cụ thể].`.trim().slice(0, 200) : chaos, crasher, crashNow, crasherSecret: secret, finale,
+        room_id: rid, cast: cast.map(toMember), speakers, topic, rumor: SCENARIO_PROOF[scenario.id] ? `${rumor} ${t("Bằng chứng đã ghim trong nhóm", "Proof pinned in the chat")}: ${SCENARIO_PROOF[scenario.id]!.venue ?? ""} ${SCENARIO_PROOF[scenario.id]!.time} — ${SCENARIO_PROOF[scenario.id]!.caption[li]}`.slice(0, 500) : rumor, role, lang, heat: newHeat,
+        history: history.slice(-20), userMove: move, chaos: wantProof ? `${chaos} BẮT BUỘC: tin nhắn đầu tiên kèm [${wantProof}: tên chỗ, giờ, chi tiết cụ thể].`.trim().slice(0, 200) : chaos, finale,
         userGender: profile?.gender ?? "unspecified", accused, spectator: opts.spectator ?? "", opening: !!opts.opening,
         interrupted, interruptedSpeaker,
       }, signal });
@@ -302,18 +291,17 @@ export function DramaRoom() {
         if (!current()) return;
         typingRef.current = ln.speaker; setTypingSpeaker(ln.speaker);
         if (!await waitForDramaMessage(i === 0 ? (interrupted ? 150 : 900) : 3200 + Math.min(1800, ln.text.length * 20), signal) || !current()) return;
-        const burn = isStar && (ln.evidence?.kind === "voice" || !!finale || (crashNow && ln.speaker === crasher?.name) || (ln.lying && newHeat >= 60));
+        const burn = isStar && (ln.evidence?.kind === "voice" || !!finale || (ln.lying && newHeat >= 60));
         setLines((l) => [...l, { ...ln, id: ++seq, burn }]);
         setSusp((m) => ({ ...m, [ln.speaker]: suspicionAfter(m[ln.speaker] ?? 30, ln) }));
         if (ln.lying) burst("🚨", 3);
       }
       if (!current()) return;
-      if (shownLines.length && !finale) {
-        const narr = beatNarration({ seat, lines: shownLines, round, heat: newHeat, ...(crashNow && crasher ? { crasher: crasher.name } : {}), lang, seed: seq + round });
+      if (shownLines.length && !finale && !opts.opening) {
+        const narr = beatNarration({ seat, lines: shownLines, round, heat: newHeat, scenarioId: scenario.id, accused: cast[0]?.name ?? "", lang, seed: seq + round });
         if (narr) { await waitForDramaMessage(1400, signal); if (!current()) return; setLines((l) => [...l, { id: ++seq, speaker: "", text: narr.text, system: true, narr }]); }
       }
       if (newHeat >= 60) burst(newHeat >= 85 ? "🔥" : "🚩", 4);
-      if (crashNow) setCrashed(true);
       setHeat(newHeat);
       const r = round + 1; setRound(r);
       if (isStar && !finale && needsPanic(res.lines, newHeat)) setPanicAt(Date.now());
@@ -345,26 +333,12 @@ export function DramaRoom() {
   }
 
   async function start() {
-    const c = pickCrasher(people.map(toMember), cast.map(toMember));
-    setCrasher(c);
-    const victim = cast[0]!;
-    const secrets: [string, string][] = !c ? [] : seat === "them" ? [
-      [`${c.name} có ảnh ${victim.name} đúng lúc ${victim.name} nói đang bận — và người đi cùng không phải bạn`, `${c.name} has a photo of ${victim.name} at the exact time they claimed to be busy — with someone who isn't you`],
-      [`${c.name} chính là người ${victim.name} gặp lén, và có cả tin nhắn chứng minh`, `${c.name} is the person ${victim.name} was secretly seeing — and has the texts to prove it`],
-      [`${c.name} là bạn thân của ${victim.name}, biết hết lý do ${victim.name} vừa bịa ra là giả`, `${c.name} is ${victim.name}'s best friend and knows the excuse is completely made up`],
-    ] : [
-      [`${c.name} cũng đang được bạn hẹn hò bí mật — bạn bắt cá tới ba tay`, `${c.name} is ALSO secretly dating you — you were juggling three people`],
-      [`${c.name} là bạn của bạn, có ảnh chụp màn hình bạn khoe đang hẹn hò cùng lúc nhiều người`, `${c.name} is your friend and has screenshots of you bragging about dating several people at once`],
-      [`${c.name} biết bạn cũng từng nói dối y chang với người yêu cũ`, `${c.name} knows you pulled the exact same lie on your ex`],
-    ];
-    const pickS = secrets[Math.floor(Math.random() * secrets.length)];
-    setSecret(pickS ? t(pickS[0], pickS[1]) : "");
     setPanicAt(null); setSusp({}); setMySusp(30); setWildUsed([]); setOutcome(null);
-    setLines([]); setHeat(10); setRound(0); setCrashed(false); crashedRef.current = false; setEnding(""); setPoll(null); setPolled(false); setChaosUsed([]); setPublished(false); setPaywall(false);
+    setLines([]); setHeat(10); setRound(0); setEnding(""); setPoll(null); setPolled(false); setChaosUsed([]); setPublished(false); setPaywall(false);
     try {
       const room = await startRoom({ data: { topic, cast: cast.map((p) => p.name) } });
       setRoomId(room.room_id); setAccess(room.access); setUnlocked(room.unlocked); setPhase("room");
-      { const narr = openingNarration(seat, cast[0]?.name ?? "", cast.map((p) => p.name), lang); setLines([{ id: ++seq, speaker: "", text: narr.text, system: true, narr }]); }
+      { const narr = openingNarration(seat, cast[0]?.name ?? "", cast.map((p) => p.name), lang, scenario.id); setLines([{ id: ++seq, speaker: "", text: narr.text, system: true, narr }]); }
       if (room.access === "locked" && !PAYWALL_OFF) { setPaywall(true); return; }
       setTimeout(() => void play({ room: room.room_id, free: room.unlocked || PAYWALL_OFF, opening: true }), 50);
     } catch { toast.error(t("Vui lòng đăng nhập để vào phòng", "Please sign in to start a room")); }
@@ -448,10 +422,9 @@ export function DramaRoom() {
     </>}
   </div>;
 
-  const crasherRow = crasher ? bySlug.get(crasher.slug) : undefined;
   return <RoomFocus><div className={`drama-room ${shake ? "drama-shake" : ""}`}>
     <header className="drama-head">
-      <div className="drama-stack">{cast.map((c) => <Face key={c.slug} p={c} size={34} />)}{crashed && <Face p={crasherRow} size={34} />}</div>
+      <div className="drama-stack">{cast.map((c) => <Face key={c.slug} p={c} size={34} />)}</div>
       <div className="drama-heat" data-tier={heat >= 75 ? "hot" : heat >= 45 ? "warm" : "cool"} role="meter" aria-valuenow={heat} aria-valuemin={0} aria-valuemax={100} aria-label={t("Độ nóng", "Heat")}>
         <span style={{ width: `${heat}%` }} /><em>{t("Chương", "Chapter")} {Math.min(round + 1, MAX_ROUNDS)}/{MAX_ROUNDS} {"🔥".repeat(heat >= 75 ? 3 : heat >= 45 ? 2 : 1)}</em>
       </div>
@@ -466,7 +439,7 @@ export function DramaRoom() {
         </div>)}
     </div>}
     <div className="drama-floaters" aria-hidden>{floaters.map((f) => <span key={f.id} style={{ left: `${f.x}%` }}>{f.e}</span>)}</div>
-    <div className={`drama-feed ${paywall && !star ? "drama-feed-locked" : ""}`} ref={feed} aria-live="polite">
+    <div className={`drama-feed ${paywall && !star ? "drama-feed-locked" : ""}`} ref={feed} onScroll={onScroll} aria-live={unread ? "off" : "polite"}>
       <div className="drama-topic">☕ {topic}</div>
       {SCENARIO_PROOF[scenario.id] && <div className="drama-system-wrap drama-pinned"><div className="drama-system">📌 {t("Bằng chứng khiến mọi chuyện bắt đầu", "The proof that started it all")}</div><ProofCard kind={SCENARIO_PROOF[scenario.id]!.kind} caption={SCENARIO_PROOF[scenario.id]!.caption[li]} detail={SCENARIO_PROOF[scenario.id]!} who={cast[0]?.name} /></div>}
       {lines.map((l) => l.narr ? <NarrCard key={l.id} n={l.narr} />
@@ -486,6 +459,7 @@ export function DramaRoom() {
         <div className="drama-typing-bubble"><span>{t(`${typingSpeaker} đang gõ…`, `${typingSpeaker} is typing…`)}</span><span className="drama-typing-dots" aria-hidden><i /><i /><i /></span></div>
       </div>}
     </div>
+    {unread && <div className="drama-jump"><Button size="sm" onClick={jump}><ArrowDown aria-hidden />{t("Tin nhắn mới", "New messages")}</Button></div>}
     {poll && <div className="drama-poll" role="dialog" aria-label={t("Bình chọn nhanh", "Quick poll")}>
       {poll.pick ? <p>{t("Máy đo nhịp tim nói:", "Lie detector says:")} <b>{bpmLeader || poll.pick}</b> {bpmLeader === poll.pick ? t("— bạn đoán đúng! 🎯", "— you called it! 🎯") : t("— bất ngờ chưa 😏", "— plot twist 😏")}
         <button type="button" onClick={() => setPoll(null)} aria-label={t("Đóng", "Close")}><X /></button></p>
@@ -493,7 +467,7 @@ export function DramaRoom() {
           <div>{[poll.a, poll.b].map((n) => <button key={n} type="button" onClick={() => setPoll({ ...poll, pick: n })}>{n}</button>)}</div>
           <span className="drama-poll-timer" style={{ animationDuration: `${Math.max(0, poll.until - Date.now())}ms` }} /></>}
     </div>}
-    {phase === "ended" ? <>{outcome && <div className="drama-outcome">{outcome.emoji} {t(outcome.vi, outcome.en)}</div>}<ShareCard t={t} cast={active} faces={[...cast.map((c) => bySlug.get(c.slug)), ...(crashed && crasher ? [bySlug.get(crasher.slug)] : [])]} ending={ending} heat={heat} crashed={crashed} lines={lines} topic={topic} published={published}
+    {phase === "ended" ? <>{outcome && <div className="drama-outcome">{outcome.emoji} {t(outcome.vi, outcome.en)}</div>}<ShareCard t={t} cast={active} faces={cast.map((c) => bySlug.get(c.slug))} ending={ending} heat={heat} lines={lines} topic={topic} published={published}
         onPublish={async (headline, quote) => { const r = await publish({ data: { room_id: roomId, headline, quote, ending, heat } }); if (r.ok) { setPublished(true); toast.success(t("Đã đăng lên Bảng Bóc Phốt", "Posted to the Hall of Fame")); } }}
         onAgain={() => { setPhase("lobby"); setTab("hall"); }} /></>
       : <footer className="drama-foot">
@@ -539,7 +513,7 @@ export function DramaRoom() {
         <ul>
           <li>💬 {t("Chen vào chat, vạch mặt kẻ nói dối", "Butt in and call out the liar")}</li>
           <li>🃏 {t("Tung thẻ hỗn loạn & xem bằng chứng", "Play chaos cards & open the receipts")}</li>
-          <li>🔊 {t("Nghe ghi âm cà khịa, đón kẻ phá đám", "Hear voice burns & the surprise crasher")}</li>
+          <li>🔊 {t("Nghe ghi âm cà khịa", "Hear voice burns")}</li>
           <li>🏆 {t("Chọn cái kết & đăng báo Scandal", "Choose the ending & post the scandal card")}</li>
         </ul>
         {balance !== null && balance < ROOM_UNLOCK_CREDITS
@@ -581,9 +555,9 @@ function HallOfFame() {
   </li>)}</ol>;
 }
 
-function ShareCard({ t, cast, faces, ending, heat, crashed, lines, topic, published, onPublish, onAgain }: { t: (vi: string, en: string) => string; cast: string[]; faces: (PersonaRow | undefined)[]; ending: string; heat: number; crashed: boolean; lines: Line[]; topic: string; published: boolean; onPublish: (headline: string, quote: string) => Promise<void>; onAgain: () => void }) {
+function ShareCard({ t, cast, faces, ending, heat, lines, topic, published, onPublish, onAgain }: { t: (vi: string, en: string) => string; cast: string[]; faces: (PersonaRow | undefined)[]; ending: string; heat: number; lines: Line[]; topic: string; published: boolean; onPublish: (headline: string, quote: string) => Promise<void>; onAgain: () => void }) {
   const quote = [...lines].filter((l) => !l.me && !l.system).sort((a, b) => b.text.length - a.text.length)[0];
-  const score = redFlagScore(heat, crashed);
+  const score = redFlagScore(heat, false);
   const headline = `${cast.join(" vs ")} — ${ending}`;
   const facesRef = useRef<HTMLDivElement>(null);
   async function share() {
@@ -594,14 +568,17 @@ function ShareCard({ t, cast, faces, ending, heat, crashed, lines, topic, publis
     }));
     const W = 1080, H = 1350;
     const c = document.createElement("canvas"); c.width = W; c.height = H;
-    const g = c.getContext("2d")!;
+    const g = c.getContext("2d");
+    if (!g) return;
     const serif = "Georgia, 'Times New Roman', serif"; const sans = "Impact, 'Arial Black', sans-serif";
     // newsprint
     g.fillStyle = "#f3ecdc"; g.fillRect(0, 0, W, H);
     for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
     // masthead
     g.fillStyle = "#d1121b"; g.fillRect(0, 0, W, 190);
-    g.fillStyle = "#fff"; g.font = `150px ${sans}`; g.textAlign = "center"; g.fillText("THE DAILY TÁN", W / 2, 150);
+    g.fillStyle = "#fff"; g.font = `150px ${sans}`;
+    const mastheadSize = Math.min(150, 150 * 960 / g.measureText("THE DAILY TÁN").width);
+    g.font = `${mastheadSize}px ${sans}`; g.textAlign = "center"; g.fillText("THE DAILY TÁN", W / 2, 145);
     g.fillStyle = "#111"; g.fillRect(0, 190, W, 50);
     g.fillStyle = "#ffd400"; g.font = `bold 28px ${sans}`;
     g.fillText(`${t("SỐ ĐẶC BIỆT", "EXCLUSIVE")} · ${new Date().toLocaleDateString("vi-VN")} · ${t("GIÁ: 1 LY TRÀ SỮA", "PRICE: ONE BUBBLE TEA")}`, W / 2, 226);

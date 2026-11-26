@@ -1,7 +1,9 @@
+import { useDramaReading } from "@/hooks/use-drama-reading";
+import { Button } from "@/components/ui/button";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Eye, Send } from "lucide-react";
+import { ArrowDown, Eye, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLang } from "./Language";
 import { usePublishedPersonas } from "@/lib/tangpt-personas";
@@ -23,7 +25,7 @@ export function DramaWatch({ roomId }: { roomId: string }) {
   const [draft, setDraft] = useState("");
   const [sent, setSent] = useState(0);
   const chan = useRef<ReturnType<typeof supabase.channel> | null>(null);
-  const feed = useRef<HTMLDivElement>(null);
+  const { feed, onScroll, jump, unread } = useDramaReading(st?.lines.at(-1)?.id, st?.busy ? "typing" : "", roomId);
 
   useEffect(() => { setName(localStorage.getItem("drama-watch-name") ?? ""); }, []);
   useEffect(() => {
@@ -33,7 +35,6 @@ export function DramaWatch({ roomId }: { roomId: string }) {
     chan.current = ch;
     return () => { void supabase.removeChannel(ch); };
   }, [roomId]);
-  useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" }); }, [st?.lines.length]);
 
   const comment = (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,7 +52,7 @@ export function DramaWatch({ roomId }: { roomId: string }) {
       <div className="drama-heat" data-tier={(st?.heat ?? 0) >= 75 ? "hot" : (st?.heat ?? 0) >= 45 ? "warm" : "cool"}><span style={{ width: `${st?.heat ?? 0}%` }} /><em>{st ? `${st.topic} ${"🔥".repeat(st.heat >= 75 ? 3 : st.heat >= 45 ? 2 : 1)}` : t("Đang kết nối…", "Connecting…")}</em></div>
       <Link to="/" className="drama-x" aria-label={t("Rời", "Leave")}>✕</Link>
     </header>
-    <div className="drama-feed" ref={feed}>
+    <div className="drama-feed" ref={feed} onScroll={onScroll}>
       {!st && <p className="drama-loading">{t("Đang chờ chủ phòng… Phòng phải đang mở để bạn hóng.", "Waiting for the host… The room has to be open for you to watch.")}</p>}
       {st?.lines.map((l) => l.narr ? <aside key={l.id} className="drama-narr"><span>📖 {l.narr.title}</span><p>{l.narr.text}</p></aside>
         : l.system ? <div key={l.id} className="drama-system-wrap">{l.event ? <div className="drama-event"><span className="drama-event-icon" aria-hidden>{l.event.icon}</span><div><b>{l.event.title}</b>{l.event.sub && <small>{l.event.sub}</small>}</div></div> : <div className="drama-system">{l.text}</div>}</div>
@@ -62,6 +63,7 @@ export function DramaWatch({ roomId }: { roomId: string }) {
       {st?.busy && <div className="drama-system-wrap"><div className="drama-system">💬 …</div></div>}
       {st?.ended && <div className="drama-system-wrap"><div className="drama-system">🎬 {t("Drama đã kết thúc!", "The drama is over!")}</div></div>}
     </div>
+    {unread && <div className="drama-jump"><Button size="sm" onClick={jump}><ArrowDown aria-hidden />{t("Tin nhắn mới", "New messages")}</Button></div>}
     <div className="drama-dock">
       <div className="drama-cards">{REACTS.map((e) => <button key={e} type="button" aria-label={e} onClick={() => react(e)}>{e}</button>)}</div>
       <form className="drama-compose" onSubmit={comment}>

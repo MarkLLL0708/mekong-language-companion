@@ -6,7 +6,6 @@ export type CastMember = { slug: string; name: string; gender: string; personali
 
 export const MIN_CAST = 2;
 export const MAX_CAST = 5;
-export const CRASH_HEAT = 70;
 export const MAX_ROUNDS = 8;
 
 export const PRESET_TOPICS = [
@@ -41,13 +40,6 @@ export function nextHeat(heat: number, actionId?: ActionId | null, typed = false
   return Math.max(0, Math.min(100, heat + bump));
 }
 
-/** A hidden crasher bursts in once per room: guaranteed at high heat, otherwise a random surprise from round 2 on (by round 4 at the latest). */
-export function shouldCrash(heat: number, crashed: boolean, hasCrasher: boolean, round = 0, rand: () => number = Math.random) {
-  if (!hasCrasher || crashed) return false;
-  if (heat >= CRASH_HEAT || round >= 4) return true;
-  return round >= 2 && rand() < 0.45;
-}
-
 /** Director picks who speaks next: the accused/called-out first, then the hottest rival; never strict round-robin. */
 export function pickSpeakers(cast: string[], lastSpeakers: string[], target?: string | null, rand: () => number = Math.random) {
   if (!cast.length) return [];
@@ -69,7 +61,7 @@ export const ENDINGS = {
   girlfriend: [
     { id: "pick", emoji: "💘", vi: "Chọn người thắng", en: "Pick a winner" },
     { id: "dumpall", emoji: "💅", vi: "Đá hết, đăng story rồi đi", en: "Dump them all & post it" },
-    { id: "teamup", emoji: "👯", vi: "Về phe kẻ phá đám", en: "Team up with the crasher" },
+    { id: "truth", emoji: "🧾", vi: "Nói hết sự thật rồi quyết định", en: "Tell me the whole truth before I decide" },
   ],
   detective: [
     { id: "clown", emoji: "🤡", vi: "Phong danh hiệu Clown", en: "Crown the clown" },
@@ -77,17 +69,6 @@ export const ENDINGS = {
     { id: "dumpall", emoji: "💅", vi: "Block cả nhóm", en: "Block the whole group" },
   ],
 } as const;
-
-/** Pick a crasher outside the cast, preferring the opposite gender of the first contender to make it messy. */
-export function pickCrasher(all: CastMember[], cast: CastMember[], rand: () => number = Math.random): CastMember | null {
-  const ids = new Set(cast.map((c) => c.slug));
-  const pool = all.filter((p) => !ids.has(p.slug));
-  if (!pool.length) return null;
-  const lead = cast[0]?.gender;
-  const opposite = pool.filter((p) => p.gender && p.gender !== lead);
-  const list = opposite.length ? opposite : pool;
-  return list[Math.floor(rand() * list.length)] ?? null;
-}
 
 export function redFlagScore(heat: number, crashed: boolean) {
   return Math.min(10, Math.round((heat / 10 + (crashed ? 1.5 : 0)) * 10) / 10);
@@ -225,7 +206,7 @@ export const SEAT_ENDINGS: Record<HotSeat, { id: string; emoji: string; vi: stri
   them: [
     { id: "dump", emoji: "💔", vi: "Dọn đồ đi. Chia tay.", en: "Pack your bags. We're done." },
     { id: "forgive", emoji: "😈", vi: "Tha, nhưng nộp điện thoại + bao 1 bữa 5 sao", en: "Forgiven — but I get your phone and a 5-star dinner" },
-    { id: "switch", emoji: "🔄", vi: "Thật ra… mình thích kẻ phá đám hơn", en: "Actually… I like the crasher better" },
+    { id: "space", emoji: "🚪", vi: "Mình cần khoảng cách. Đừng nhắn nữa.", en: "I need space. Stop messaging me." },
   ],
   watch: [
     { id: "sideA", emoji: "🤝", vi: "Mình đứng về phe người bị oan", en: "I'm siding with whoever got wronged" },

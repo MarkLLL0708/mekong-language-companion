@@ -1122,11 +1122,6 @@ input,textarea,select{font-size:16px;max-width:100%}
 .drama-meter i{display:block;height:100%;background:var(--gradient-accent);transition:width .5s}
 .drama-meter em{font-style:normal;color:var(--muted-foreground)}
 .drama-meter.hot i{background:var(--destructive);animation:drama-throb .8s ease-in-out infinite}
-.drama-panic{position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--border);background:var(--surface-raised,var(--muted));padding:8px 12px;margin-bottom:8px;font-size:.8rem;font-weight:600}
-.drama-panic span{position:relative;z-index:1}
-.drama-panic i{position:absolute;inset:0 auto 0 0;background:color-mix(in oklch,var(--primary) 30%,transparent);transition:width .25s linear}
-.drama-panic.urgent{border-color:var(--destructive);animation:drama-throb .6s ease-in-out infinite}
-.drama-panic.urgent i{background:color-mix(in oklch,var(--destructive) 35%,transparent)}
 .drama-outcome{margin:12px auto 0;padding:8px 16px;border-radius:999px;background:var(--gradient-accent);color:var(--primary-foreground);font-weight:800;text-align:center;width:fit-content}
 @media (prefers-reduced-motion:reduce){.drama-panic.urgent,.drama-meter.hot i{animation:none}}
 
@@ -1284,11 +1279,12 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 .drama-peek-dots { display:inline-flex; gap:3px; }
 .drama-peek-dots i { width:7px; height:7px; border-radius:999px; background:var(--muted-foreground); opacity:.35; transition:opacity .4s, background .4s; }
 .drama-peek-dots i[data-on="1"] { background:var(--primary); opacity:1; }
-.drama-panic i { position:relative; }
-.drama-panic.urgent b { animation: drama-fuse .5s ease-in-out infinite alternate; display:inline-block; }
 @keyframes drama-fuse { to { transform: scale(1.25) rotate(-8deg); } }
 
 /* Floating fuse emoji instead of full-width timer bar */
+.drama-feed{overflow-anchor:none}
+.drama-jump{height:0;flex:none;position:relative;z-index:6}
+.drama-jump>button{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);min-height:44px;white-space:nowrap;border:1px solid var(--border);border-radius:999px}
 .drama-foot{position:relative}
 .drama-panic-pop{position:absolute;right:14px;top:-62px;z-index:5;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:1.6rem;background:conic-gradient(var(--primary) var(--fuse),color-mix(in oklab,var(--muted) 80%,transparent) 0);box-shadow:0 6px 18px oklch(0 0 0/.35);animation:drama-in .3s}
 .drama-panic-pop::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--card)}

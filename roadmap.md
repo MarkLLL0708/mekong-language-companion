@@ -1,4 +1,5 @@
 # TánGPT
+- [x] Drama reading update: host/friend scroll positions preserved with a jump-to-latest action; automatic crashers and related endings removed; narration follows current replies and scenario stakes. Full birthday room ending and poster download verified as a temporary test user, mobile/desktop checked, 34 tests passed.
 - [x] Drama Room: priority user interruptions, named typing, roomier messages, and scenario-connected gossip reactions; verified with a temporary signed-in user at 503×563 and desktop, with 38 tests passing.
 - [x] Video calls: gesture panel (anti-repeat timing), outfit/scene presets, instant interrupt button; Live rooms with comments, cheers, gift-first batched host replies and injection filter (live room verified signed-in)
 - [ ] Verify gestures/outfits/interrupt in a real published video call — preview cannot open the call relay; visual outfit/scene change depends on Vidu accepting reference switching for this session type

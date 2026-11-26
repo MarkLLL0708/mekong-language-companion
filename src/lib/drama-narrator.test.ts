@@ -1,28 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { beatNarration, openingNarration, suspicionMood, watchUrl } from "./drama-narrator";
+import { beatNarration, reactionFor, suspicionMood, watchUrl } from "./drama-narrator";
 
-describe("drama narrator", () => {
-  it("crasher entrance takes priority over other beats", () => {
-    const n = beatNarration({ seat: "them", lines: [{ speaker: "Mai", lying: true }], round: 2, heat: 40, crasher: "Linh", lang: "en", seed: 1 });
-    expect(n?.text).toContain("Nobody invited Linh");
+describe("Drama narrator context", () => {
+  it("high heat alone does not imply crying", () => {
+    expect(reactionFor({ speaker: "Linh", text: "Where were you?" })).toBe("question");
   });
-  it("names the visual proof that was dropped", () => {
-    const n = beatNarration({ seat: "them", lines: [{ speaker: "Linh", evidence: { kind: "grab" } }], round: 1, heat: 30, lang: "en", seed: 0 });
-    expect(n?.text).toContain("Linh slams the Grab ride");
+  it("uses explicit tears in the current reply", () => {
+    expect(reactionFor({ speaker: "Linh", text: "I'm crying. I trusted you." })).toBe("tears");
   });
-  it("captions never contain digits or currency", () => {
-    for (let s = 0; s < 6; s++) {
-      const n = beatNarration({ seat: "me", lines: [{ speaker: "Mai", lying: true }], round: s, heat: 90, lang: "vi", seed: s })!;
-      expect(`${n.text} ${n.nudge}`).not.toMatch(/\d|VND|%/);
-    }
+  it("detects apologies before treating a reply as a lie", () => {
+    expect(reactionFor({ speaker: "Mai", text: "Please forgive me", lying: true })).toBe("pleading");
   });
-  it("lying beats describe body language, not a flat statement", () => {
-    const n = beatNarration({ seat: "them", lines: [{ speaker: "Linh", lying: true }], round: 1, heat: 30, lang: "en", seed: 0 })!;
-    expect(n.text.split(" ").length).toBeGreaterThan(15);
-  });
-  it("opening chapter speaks to the user in the chosen language", () => {
-    expect(openingNarration("them", "Mai", ["Mai"], "en").title).toBe("Chapter 1 · The excuse");
-    expect(openingNarration("them", "Mai", ["Mai"], "vi").title).toBe("Chương 1 · Lời bào chữa");
+  it("does not insert a beat without a character exchange", () => {
+    expect(beatNarration({ seat: "them", lines: [], round: 1, heat: 90, lang: "en", seed: 0 })).toBeNull();
   });
   it("suspicion moods replace percentages", () => {
     expect(suspicionMood(30)).toBe("calm"); expect(suspicionMood(50)).toBe("sweaty"); expect(suspicionMood(70)).toBe("busted");

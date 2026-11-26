@@ -32,3 +32,5 @@ use the editor.
 - Character life status is derived from the character's region and Vietnam time (src/lib/persona-routine.ts), never stored — the same helper feeds both the chat UI and the AI prompt so they stay consistent.
 - Drama turns use an abortable latest-turn controller; only its current signal may publish messages or deferred events, so user interruptions cannot be overwritten by stale replies.
 - Drama friend invites link to the public `/watch/$roomId` page (outside the signed-in `/app` area) so friends join in one tap; narrator captions come from `src/lib/drama-narrator.ts` client-side, so they cost no extra AI calls.
+- Host and spectator Drama feeds share the reading-position hook; following is determined before new content arrives so earlier messages never lose the reader's position.
+- Drama narration uses the selected scenario and current speaker/reply signals, not heat alone, to keep emotional descriptions and stakes connected to the conversation.
