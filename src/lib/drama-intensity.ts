@@ -40,9 +40,9 @@ export function rankOutcome(seat: "me" | "watch", userSusp: number, maxRival: nu
   if (heat >= 95) return { emoji: "💥", vi: "Vỡ trận toàn tập", en: "Total Meltdown" };
   if (seat === "me") {
     if (userSusp <= 25) return { emoji: "🏆", vi: "Cao thủ thoát hiểm", en: "The Smooth Operator" };
-    if (userSusp >= 75) return { emoji: "🤝", vi: "Liên minh người yêu cũ", en: "The Ex-Alliance" };
+    if (userSusp >= 75) return { emoji: "😰", vi: "Chịu sức ép lớn", en: "Under Fire" };
     return { emoji: "😮‍💨", vi: "Thoát trong gang tấc", en: "Barely Survived" };
   }
-  if (maxRival >= 70) return { emoji: "👑", vi: "Thám tử vạch mặt", en: "The Exposer" };
+  if (maxRival >= 70) return { emoji: "👀", vi: "Người hỏi sắc bén", en: "The Sharp Questioner" };
   return { emoji: "🫣", vi: "Vẫn còn nghi ngờ", en: "Still Suspicious" };
 }

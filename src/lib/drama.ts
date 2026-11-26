@@ -94,12 +94,12 @@ export type EvidenceKind = "grab" | "story" | "voice" | "location" | "bill" | "b
 export type RichLine = DramaLine & { bpm: number; lying: boolean; evidence?: { kind: EvidenceKind; caption: string } | undefined };
 
 export const CHAOS_CARDS = [
-  { id: "mom", emoji: "📞", vi: "Gọi mẹ nó", en: "Call their mom", heat: 16,
-    prompt: "Mẹ của người bị nhắm tới gọi điện mắng vốn giữa nhóm chat" },
-  { id: "bank", emoji: "💳", vi: "Lộ sao kê", en: "Leak the bank statement", heat: 18,
-    prompt: "Sao kê ngân hàng bị lộ: ai thật sự trả tiền buổi hẹn đang khoe" },
-  { id: "uno", emoji: "🔄", vi: "Reverse Uno", en: "Reverse Uno", heat: 14,
-    prompt: "Lời buộc tội bị lật ngược lại chính người tố cáo" },
+  { id: "mom", emoji: "🤐", vi: "Hết đường né", en: "No more dodging", heat: 16,
+    prompt: "Ask the unresolved question in this scene directly. After an admission, ask about consequences instead. No outside caller or new incident." },
+  { id: "bank", emoji: "🧾", vi: "Soi bằng chứng", en: "Recheck the proof", heat: 18,
+    prompt: "Re-examine the pinned proof, without inventing a bank statement, payment, or new evidence." },
+  { id: "uno", emoji: "🔄", vi: "Đổi góc nhìn", en: "Another perspective", heat: 14,
+    prompt: "Let the other selected avatar explain how the SAME established incident affected them. Do not reverse the guilty person's identity." },
 ] as const;
 export type ChaosId = (typeof CHAOS_CARDS)[number]["id"];
 
@@ -137,15 +137,15 @@ export type Scenario = { id: string; emoji: string; title: [string, string]; set
 export const SCENARIOS: Record<HotSeat, Scenario[]> = {
   me: [
     { id: "double-dinner", emoji: "🍷", title: ["Hẹn hai người một tối", "The double-booked dinner"], setup: ["Bạn nói với người yêu là đi tiếp khách, nhưng người kia đăng story bạn rót rượu cho họ ở nhà hàng Pháp lúc 9 giờ tối, còn gắn vị trí.", "You told your partner you had a client dinner, but your other date posted a story of you pouring them wine at a French restaurant at 9 PM — location tagged."] },
-    { id: "asleep", emoji: "😴", title: ["“Em ngủ rồi” nhưng đang online", "“Going to sleep” but online"], setup: ["10 giờ 30 bạn nhắn “ngủ đây, pin 1%”, nhưng 2 giờ sáng bạn bị thấy online Instagram và hồ sơ app hẹn hò vừa cập nhật vị trí.", "At 10:30 PM you texted “sleeping now, phone at 1%”, but at 2 AM you were active on Instagram and your dating-app profile just updated its distance."] },
+    { id: "asleep", emoji: "😴", title: ["“Em ngủ rồi” nhưng đang online", "“Going to sleep” but online"], setup: ["Bạn nói với một người yêu là đi ngủ, rồi đi bar cùng người kia. Story đi chơi khuya của hai người làm lời nói dối bị lộ.", "You told one lover you were going to sleep, then went to a bar with the other. A late-night story of you together exposed the lie."] },
     { id: "wrong-name", emoji: "🗣️", title: ["Gọi nhầm tên", "Called them the wrong name"], setup: ["Trong một voice note ngọt ngào lúc 1 giờ sáng, bạn gọi người yêu bằng tên của người kia.", "In a sweet 1 AM voice note you called your partner by your other lover's name."] },
     { id: "same-flowers", emoji: "💐", title: ["Hai bó hoa giống hệt", "Identical flower deliveries"], setup: ["Ngày lễ, bạn đặt hai bó hoa y hệt cùng một tiệm, cùng một tấm thiệp. Cả hai người đều đăng lên và nhận ra.", "On a holiday you ordered the same bouquet from the same shop with the same card. Both of them posted it and noticed."] },
     { id: "second-phone", emoji: "📱", title: ["Điện thoại thứ hai", "The second phone"], setup: ["Lúc bạn đi tắm, người yêu nghe một chiếc điện thoại rung trong túi gym, tên lưu “Bảo hiểm xe 🚘” nhắn: “Nhớ môi anh/em quá”.", "While you showered, your partner heard a phone buzzing in your gym bag — a contact saved as “Car Insurance 🚘” texting “Miss your lips already”."] },
     { id: "business-trip", emoji: "✈️", title: ["“Đi công tác” cuối tuần", "The weekend “business trip”"], setup: ["Bạn nói đi team-building ở Đà Nẵng, nhưng người yêu gặp người kia ở cổng sân bay, cầm vé đi cùng chuyến với bạn.", "You said you had a team-building trip in Da Nang, but your partner ran into your other lover at the airport gate holding a ticket for your flight."] },
-    { id: "camera-roll", emoji: "🖼️", title: ["Lộ ảnh trong cuộn camera", "The camera-roll slip"], setup: ["Bạn gửi ảnh chụp màn hình một meme nhưng quên cắt phần cuộn ảnh, lộ selfie của một người khác.", "You sent a meme screenshot but forgot to crop the camera roll, showing someone else's selfie."] },
+    { id: "camera-roll", emoji: "🖼️", title: ["Lộ ảnh trong cuộn camera", "The camera-roll slip"], setup: ["Bạn gửi screenshot meme cho một người yêu, nhưng cuộn ảnh lộ selfie bạn cùng người kia.", "You sent one lover a meme screenshot, but the visible camera roll exposed a selfie of you with the other."] },
     { id: "grab-receipt", emoji: "🛵", title: ["Hóa đơn Grab 3 giờ sáng", "The 3 AM Grab receipt"], setup: ["Tài khoản Grab dùng chung cho thấy bạn được thả ở một chung cư lạ lúc 3 giờ 40 sáng và tới trưa mới rời đi.", "Your shared Grab account shows you were dropped at an unknown apartment at 3:40 AM and didn't leave until noon."] },
     { id: "same-cafe", emoji: "☕", title: ["Hai người, một quán cà phê", "Two dates, one café"], setup: ["Bạn hẹn người này 2 giờ và người kia 3 giờ 30 ở cùng một quán, nhưng người đầu tới trễ và cả hai tới bàn cùng lúc.", "You booked one date at 2 PM and the other at 3:30 PM at the same café — the first ran late and both arrived at your table at once."] },
-    { id: "burner", emoji: "🕶️", title: ["Tài khoản clone thả tim", "The burner account"], setup: ["Bạn nói “ít dùng mạng xã hội”, nhưng tài khoản clone 0 bài đăng của bạn bị bắt gặp thả thính dưới ảnh nhiều người.", "You claim you “barely use social media”, but your 0-post burner account was caught leaving flirty comments on lots of photos."] },
+    { id: "burner", emoji: "🕶️", title: ["Tài khoản clone thả tim", "The burner account"], setup: ["Bạn nói với một người yêu là ít dùng mạng, nhưng họ phát hiện tài khoản phụ của bạn thả thính dưới ảnh người yêu kia.", "You told one lover you barely use social media, but they found your burner account flirting under the other lover's photos."] },
   ],
   watch: [
     { id: "stolen-crush", emoji: "🐍", title: ["Cướp crush của bạn thân", "Stole the best friend's crush"], setup: ["Hai đứa bạn thân trong nhóm phát hiện cùng hẹn hò một người. Một đứa bảo đứa kia “cướp trắng trợn”, và cả hai đòi bạn đứng về phe mình.", "Two best friends in your group chat found out they're dating the same person. One says the other stole them — and both demand you pick a side."] },
@@ -159,19 +159,24 @@ export const SCENARIOS: Record<HotSeat, Scenario[]> = {
 
 /** The physical receipt each scenario opens with, pinned to the top of the chat. */
 export type ProofItem = { name: [string, string]; price: number };
-export type ScenarioProof = { kind: EvidenceKind; time: string; caption: [string, string]; venue?: string; items?: ProofItem[] };
+export type ScenarioProof = { kind: EvidenceKind; time: string; caption: [string, string]; venue?: string; items?: ProofItem[]; format?: "chat" | "ticket" | "photo"; icon?: string; owner?: string };
 export const SCENARIO_PROOF: Record<string, ScenarioProof> = {
   "double-dinner": { kind: "bill", time: "21:04", venue: "Le Jardin Bistro · Quận 3", caption: ["Bàn đôi, nến, 2 ly vang", "Table for two, candles, two glasses of wine"], items: [{ name: ["Bò Wellington (2)", "Beef Wellington (2)"], price: 1180000 }, { name: ["Vang đỏ Bordeaux", "Bordeaux red"], price: 950000 }, { name: ["Set nến lãng mạn", "Candlelight set"], price: 150000 }] },
-  "asleep": { kind: "story", time: "02:07", caption: ["Đang ở Lửa Rooftop, nhạc xập xình 🍸", "At Lửa Rooftop, music blasting 🍸"] },
-  "wrong-name": { kind: "voice", time: "01:12", caption: ["Ngủ ngon nha… Vy 💕", "Good night… Vy 💕"] },
+  "asleep": { kind: "story", time: "02:07", venue: "Lửa Rooftop", caption: ["Story của {second}: bạn cùng {second} ở bar 🍸", "{second}'s story: you and {second} at the bar 🍸"] },
+  "wrong-name": { kind: "voice", time: "01:12", caption: ["Ngủ ngon nha… {second} 💕", "Good night… {second} 💕"] },
   "same-flowers": { kind: "bill", time: "08:15", venue: "Hoa Xinh Florist · Quận 1", caption: ["Hai bó hồng giống hệt, hai địa chỉ", "Two identical bouquets, two addresses"], items: [{ name: ["Bó hồng đỏ 20 bông", "20 red roses"], price: 650000 }, { name: ["Bó hồng đỏ 20 bông", "20 red roses"], price: 650000 }, { name: ["Thiệp “Chỉ có em”", "Card “Only you”"], price: 30000 }] },
-  "second-phone": { kind: "voice", time: "19:40", caption: ["Nhớ môi anh/em quá…", "Miss your lips already…"] },
-  "business-trip": { kind: "bank", time: "06:55", venue: "VIETJET AIR", caption: ["2 vé SGN → DAD, cùng một mã đặt chỗ", "2 tickets SGN → DAD, one booking code"], items: [{ name: ["Vé khứ hồi × 2", "Return ticket × 2"], price: 3480000 }] },
-  "camera-roll": { kind: "story", time: "23:30", caption: ["Selfie hai người trên giường…", "A selfie of two people in bed…"] },
+  "second-phone": { kind: "story", format: "chat", time: "19:40", venue: "Car Insurance 🚘", caption: ["{second}: Nhớ môi anh/em quá…", "{second}: Miss your lips already…"] },
+  "business-trip": { kind: "story", format: "ticket", time: "06:55", venue: "SGN → DAD", caption: ["{second} cầm vé cùng chuyến bay với bạn", "{second} holds a ticket for your flight"] },
+  "camera-roll": { kind: "story", format: "photo", icon: "🖼️", time: "23:30", caption: ["Cuộn ảnh trong screenshot meme: selfie bạn cùng {second}", "Camera roll in your meme screenshot: a selfie of you with {second}"] },
   "grab-receipt": { kind: "grab", time: "03:40", venue: "Chung cư Sunrise City · Quận 7", caption: ["Thả ở Sunrise City, Q7", "Dropped at Sunrise City, D7"], items: [{ name: ["GrabBike Premium", "GrabBike Premium"], price: 86000 }] },
-  "same-cafe": { kind: "bill", time: "15:32", venue: "The Workshop Coffee · Quận 1", caption: ["Hai hóa đơn, cùng một bàn", "Two bills, same table"], items: [{ name: ["Bạc xỉu (14:02)", "Bac xiu (2:02 PM)"], price: 65000 }, { name: ["Matcha latte (14:02)", "Matcha latte (2:02 PM)"], price: 75000 }, { name: ["Bạc xỉu (15:31)", "Bac xiu (3:31 PM)"], price: 65000 }, { name: ["Trà đào (15:31)", "Peach tea (3:31 PM)"], price: 70000 }] },
-  "burner": { kind: "story", time: "00:45", caption: ["@x_nobody_x: “xinh quá, rảnh không? 😏”", "@x_nobody_x: “gorgeous, free tonight? 😏”"] },
-
+  "same-cafe": { kind: "bill", time: "15:32", venue: "The Workshop Coffee · Quận 1", caption: ["Hai hóa đơn, cùng một bàn", "Two bills, same table"], items: [{ name: ["Bạc xỉu", "Bac xiu"], price: 65000 }, { name: ["Matcha latte", "Matcha latte"], price: 75000 }, { name: ["Bạc xỉu", "Bac xiu"], price: 65000 }, { name: ["Trà đào", "Peach tea"], price: 70000 }] },
+  "burner": { kind: "story", icon: "💬", time: "00:45", caption: ["Tài khoản phụ của bạn dưới ảnh {second}: “xinh quá, rảnh không? 😏”", "Your burner account under {second}'s photo: “gorgeous, free tonight? 😏”"] },
+  "stolen-crush": { kind: "story", format: "chat", time: "20:10", caption: ["{first} và {second} so tin nhắn: cùng hẹn hò một người", "{first} and {second} compare messages: both dating the same person"] },
+  "leaked-screenshot": { kind: "story", format: "chat", time: "20:15", caption: ["Đoạn chat nói xấu riêng tư đã bị chuyển ra ngoài. Chưa rõ ai leak.", "Private trash talk was forwarded outside the chat. The leaker is unconfirmed."] },
+  "wedding-plus-one": { kind: "story", format: "photo", icon: "💒", time: "18:30", caption: ["{second} dẫn người yêu cũ của {first} đến đám cưới", "{second} brought {first}'s ex to the wedding"] },
+  "money-owed": { kind: "story", format: "chat", time: "09:20", caption: ["{first} nhắc {second}: tiền phòng chuyến Đà Lạt còn nợ ba tháng; story túi mới đã đăng", "{first} reminds {second}: Da Lat room share unpaid for three months; new bag story posted"] },
+  "secret-group": { kind: "story", format: "chat", time: "21:05", caption: ["{second} tạo nhóm riêng. {first} không có trong danh sách thành viên.", "{second} created the private group. {first} is absent from its member list."] },
+  "birthday-snub": { kind: "story", icon: "🎂", time: "22:10", caption: ["Story sinh nhật của {second} tag cả nhóm, không có {first}", "{second}'s birthday story tags the group, but not {first}"] },
 };
 
 /** Characters the user can date in this room. */

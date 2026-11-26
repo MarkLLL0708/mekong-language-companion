@@ -36,3 +36,4 @@ use the editor.
 - Drama narration uses the selected scenario and current speaker/reply signals, not heat alone, to keep emotional descriptions and stakes connected to the conversation.
 
 - Drama scene facts live in a browser-safe helper shared by the setup, narrator and AI prompt; named roles must stay consistent across all three surfaces.
+- Drama evidence requests reshow the resolved scenario proof on host and spectator feeds; model-generated tags cannot invent evidence, so chaos cards and endings preserve the same incident.

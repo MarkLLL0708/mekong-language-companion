@@ -9,15 +9,15 @@ import { useLang } from "./Language";
 import { usePublishedPersonas } from "@/lib/tangpt-personas";
 import { CompanionAvatar } from "./CompanionAvatar";
 import { ProofCard } from "./DramaRoom";
-import type { EvidenceKind } from "@/lib/drama";
+import type { EvidenceKind, ScenarioProof } from "@/lib/drama";
 
 type WLine = { id: number; speaker: string; text: string; me?: boolean; system?: boolean; spec?: string; evidence?: { kind: EvidenceKind; caption: string }; narr?: { title: string; text: string; nudge: string }; event?: { icon: string; title: string; sub?: string } };
-type WState = { topic: string; heat: number; round: number; ended: boolean; busy: boolean; cast: string[]; lines: WLine[] };
+type WState = { topic: string; heat: number; round: number; ended: boolean; busy: boolean; cast: string[]; proof?: ScenarioProof; lines: WLine[] };
 const REACTS = ["😱", "🔥", "🍿", "🤡", "💀", "🚩"];
 
 /** Friend spectator view: watches the host's room live and can throw comments the characters react to. */
 export function DramaWatch({ roomId }: { roomId: string }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const all = usePublishedPersonas();
   const byName = useMemo(() => new Map((all ?? []).map((p) => [p.name, p])), [all]);
   const [st, setSt] = useState<WState | null>(null);
@@ -54,11 +54,12 @@ export function DramaWatch({ roomId }: { roomId: string }) {
     </header>
     <div className="drama-feed" ref={feed} onScroll={onScroll}>
       {!st && <p className="drama-loading">{t("Đang chờ chủ phòng… Phòng phải đang mở để bạn hóng.", "Waiting for the host… The room has to be open for you to watch.")}</p>}
+      {st?.proof && <div className="drama-system-wrap drama-pinned"><ProofCard kind={st.proof.kind} caption={st.proof.caption[lang === "en" ? 1 : 0]} detail={st.proof} who={st.proof.owner} /></div>}
       {st?.lines.map((l) => l.narr ? <aside key={l.id} className="drama-narr"><span>📖 {l.narr.title}</span><p>{l.narr.text}</p></aside>
         : l.system ? <div key={l.id} className="drama-system-wrap">{l.event ? <div className="drama-event"><span className="drama-event-icon" aria-hidden>{l.event.icon}</span><div><b>{l.event.title}</b>{l.event.sub && <small>{l.event.sub}</small>}</div></div> : <div className="drama-system">{l.text}</div>}</div>
         : <div key={l.id} className={`drama-msg ${l.me ? "me" : ""}`}>
           {!l.me && <CompanionAvatar name={l.speaker} slug={byName.get(l.speaker)?.slug} size="small" />}
-          <div className="drama-bubble"><strong>{l.speaker}</strong><p>{l.text}</p>{l.evidence && <ProofCard kind={l.evidence.kind} caption={l.evidence.caption} who={l.speaker} />}</div>
+          <div className="drama-bubble"><strong>{l.speaker}</strong><p>{l.text}</p>{l.evidence && <ProofCard kind={l.evidence.kind} caption={l.evidence.caption} detail={st.proof} who={st.proof?.owner} />}</div>
         </div>)}
       {st?.busy && <div className="drama-system-wrap"><div className="drama-system">💬 …</div></div>}
       {st?.ended && <div className="drama-system-wrap"><div className="drama-system">🎬 {t("Drama đã kết thúc!", "The drama is over!")}</div></div>}

@@ -13,7 +13,7 @@ const STAKES: Record<string, Pair> = {
   "wrong-name": ["Cái tên bạn gọi trong ghi âm vẫn chưa được giải thích.", "The other name in your voice note still needs explaining."],
   "same-flowers": ["Tấm thiệp ‘duy nhất’ được gửi cho cả hai người.", "The ‘only you’ card went to both lovers."],
   "second-phone": ["Tên liên hệ giả không che được lời nhắn nhớ môi bạn.", "The fake contact name doesn't hide the message about missing your lips."],
-  "business-trip": ["Chuyến công tác bạn kể không giải thích được người yêu đi cùng.", "Your work-trip story doesn't explain a lover on the same booking."],
+  "business-trip": ["Chuyến công tác bạn kể không giải thích được người yêu đi cùng chuyến bay.", "Your work-trip story doesn't explain a lover on the same flight."],
   "camera-roll": ["Bức selfie lộ trong cuộn ảnh khiến lời giải thích của bạn bị nghi ngờ.", "The exposed selfie in your camera roll puts your explanation in doubt."],
   "grab-receipt": ["Chuyến xe đến căn hộ lạ vẫn chưa có lời giải thích từ bạn.", "Your ride to an unfamiliar apartment still needs an explanation."],
   "same-cafe": ["Hai người đã đến cùng một bàn; lịch hẹn của bạn không còn giấu được.", "Both dates reached the same table; your double booking is no longer hidden."],
@@ -80,14 +80,14 @@ export function beatNarration(o: { seat: NarrSeat; lines: NarrLine[]; round: num
   // Keep responsibility fixed: emotion is inferred from the exchange, not a new accusation.
   const consequence = en
     ? o.seat === "me"
-      ? reaction === "tears" ? "The lie has hurt more than the date; they are waiting for you to own it."
-        : reaction === "anger" ? "The argument between them does not erase your lie. Your answer could calm it—or split them further."
+      ? reaction === "tears" ? `${stakes(o.scenarioId, o.seat, true)} They are waiting for you to take responsibility.`
+        : reaction === "anger" ? `${stakes(o.scenarioId, o.seat, true)} Their argument does not settle your part in it.`
         : evidence ? `The ${evidence[1]} backs the confrontation. They need your explanation, not another accusation.`
         : "Neither has accepted your explanation. What you say next may decide whether they stay."
       : "Their accounts still clash. You can question either of them before taking a side."
     : o.seat === "me"
-      ? reaction === "tears" ? "Lời nói dối còn đau hơn cuộc hẹn; họ đang chờ bạn nhận lỗi."
-        : reaction === "anger" ? "Họ cãi nhau không xóa được lời nói dối của bạn. Câu trả lời có thể làm dịu hoặc chia rẽ họ."
+      ? reaction === "tears" ? `${stakes(o.scenarioId, o.seat, false)} Họ đang chờ bạn nhận trách nhiệm.`
+        : reaction === "anger" ? `${stakes(o.scenarioId, o.seat, false)} Họ cãi nhau không giải quyết được phần trách nhiệm của bạn.`
         : evidence ? `${evidence[0]} củng cố lời chất vấn. Họ cần bạn giải thích, không phải tố thêm ai.`
         : "Cả hai chưa tin lời giải thích. Câu trả lời tiếp theo có thể quyết định họ ở lại hay rời đi."
       : "Lời kể của họ vẫn mâu thuẫn. Bạn có thể hỏi cả hai trước khi chọn phe.";

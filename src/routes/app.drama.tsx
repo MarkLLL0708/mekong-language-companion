@@ -5,9 +5,9 @@ import { DramaWatch } from "@/components/tangpt/DramaWatch";
 export const Route = createFileRoute("/app/drama")({
   head: () => ({ meta: [
     { title: "Phòng Hóng Biến — TánGPT" },
-    { name: "description", content: "Chọn 2–5 nhân vật, tung tin đồn và xem họ tranh giành bạn trong nhóm chat drama." },
+    { name: "description", content: "Chọn hai nhân vật và một tình huống đời thật; tham gia câu chuyện hoặc mời bạn bè xem drama trực tiếp." },
     { property: "og:title", content: "Phòng Hóng Biến — TánGPT" },
-    { property: "og:description", content: "Chọn 2–5 nhân vật, tung tin đồn và xem họ tranh giành bạn trong nhóm chat drama." },
+    { property: "og:description", content: "Chọn hai nhân vật và một tình huống đời thật; tham gia câu chuyện hoặc mời bạn bè xem drama trực tiếp." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
