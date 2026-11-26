@@ -50,7 +50,8 @@ export function usePublishedPersonas(region?: RegionKey, personaGender?: "male" 
       if (region) query = query.eq("region", region);
       if (personaGender) query = query.eq("persona_gender", personaGender);
       const { data } = await query;
-      if (active) setRows((data as PersonaRow[]) ?? []);
+      // Characters without a real photo stay hidden until their visuals are uploaded.
+      if (active) setRows(((data as PersonaRow[]) ?? []).filter((p) => p.vidu_avatar_image_url || p.gallery_urls?.[0]));
     })();
     return () => { active = false; };
   }, [region, personaGender]);

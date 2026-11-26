@@ -20,7 +20,8 @@ export function useDramaReading(lastId: number | undefined, activity: string, ro
       setUnread(false);
     } else if (lastId !== previousId.current) setUnread(true);
     previousId.current = lastId;
-  }, [lastId, activity, roomKey]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastId, roomKey]);
   const onScroll = () => {
     const el = feed.current;
     if (!el) return;

@@ -1304,3 +1304,14 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 .proof-ig .proof-ig-caption{font-size:.95rem}
 .proof-ig-reply{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.8rem}
 .proof-ig-reply span{flex:1;border:1px solid oklch(.98 0 0/.4);border-radius:999px;padding:6px 12px;color:oklch(.98 0 0/.7)}
+
+/* Plot brief, invite pill, visible new-messages pill */
+.drama-brief{padding:16px 18px;border-radius:18px;background:color-mix(in oklab,var(--primary) 12%,var(--card));border:1px solid color-mix(in oklab,var(--primary) 45%,transparent)}
+.drama-brief span{display:inline-block;font-size:.8rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--primary);margin-bottom:6px}
+.drama-brief p{margin:0;font-size:1.125rem;line-height:1.6;color:var(--foreground)}
+.drama-narr p{font-size:1.15rem;line-height:1.6}.drama-narr span{font-size:.8rem}.drama-narr b{font-size:.95rem}
+.drama-tray-tabs{width:auto;align-items:center}
+.drama-invite-pill{min-height:36px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.8rem;background:var(--primary);color:var(--primary-foreground);white-space:nowrap}
+.drama-invite-pill svg{width:15px;height:15px}.drama-invite-pill em{font-style:normal;display:inline-flex;align-items:center;gap:2px}
+.drama-jump{z-index:30}
+.drama-jump>button{bottom:14px;box-shadow:0 6px 20px oklch(0 0 0/.4);animation:drama-in .3s}

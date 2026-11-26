@@ -414,8 +414,8 @@ export function DramaRoom() {
       </div>
       <h2>{t("3. Chuyện gì đã xảy ra?", "3. What happened?")}</h2>
       <div className="drama-chips">{SCENARIOS[seat].map((x) => <button key={x.id} type="button" aria-pressed={scenarioId === x.id} onClick={() => setScenarioId(x.id)}>{x.emoji} {x.title[li]}</button>)}</div>
-      <p className="drama-plan">{scenario.setup[li]}</p>
-      <h2>{seat === "watch" ? t("4. Chọn 2–3 người đang cãi nhau", "4. Pick 2–3 people who are fighting") : seat === "them" ? t("4. Chọn người yêu bị bắt quả tang (+1 bạn thân nếu muốn)", "4. Pick your partner who got caught (+1 friend optional)") : t("4. Chọn 2–3 người yêu vừa phát hiện ra nhau", "4. Pick the 2–3 lovers who just found out")} <small>{picked.length}/{limits.max}</small></h2>
+      <div className="drama-brief"><span>📖 {t("Cốt truyện", "The plot")}</span><p>{scenario.setup[li]}</p></div>
+      <h2>{seat === "watch" ? t("4. Chọn 2 người đang cãi nhau", "4. Pick the 2 people who are fighting") : seat === "them" ? t("4. Chọn người yêu bị bắt quả tang (+1 bạn thân nếu muốn)", "4. Pick your partner who got caught (+1 friend optional)") : t("4. Chọn 2 người yêu vừa phát hiện ra nhau", "4. Pick the 2 lovers who just found out")} <small>{picked.length}/{limits.max}</small></h2>
       {!pref ? <p className="drama-loading">{t("Chọn bước 1 trước nhé", "Choose step 1 first")}</p>
         : <div className="drama-pick">{all === null ? <p className="drama-loading">{t("Đang mời mọi người vào phòng…", "Getting everyone in the room…")}</p> : pool.map((p) => <button key={p.slug} type="button" aria-pressed={picked.includes(p.slug)} onClick={() => toggle(p.slug)} className="drama-pick-item"><Face p={p} size={56} /><span>{p.name}{seat === "them" && picked[0] === p.slug ? " 🚨" : ""}</span></button>)}</div>}
       <Button size="lg" className="drama-start" disabled={!pref || picked.length < limits.min} onClick={() => void start()}><Sparkles aria-hidden /> {t("Bắt đầu drama", "Start the drama")}</Button>
@@ -475,10 +475,6 @@ export function DramaRoom() {
           style={{ ["--fuse" as string]: `${(panicLeft / PANIC_SECONDS) * 360}deg` }}>
           <span aria-hidden>{panicLeft > PANIC_SECONDS - 10 ? "😇" : panicLeft > 10 ? "😰" : "🤥"}</span><b aria-hidden>🧨</b>
         </div>}
-        <button type="button" className="drama-invite" onClick={() => void invite()} disabled={!inviteUrl}>
-          <UserPlus aria-hidden /><span><b>{t("Mời bạn bè vào hóng", "Invite friends to watch")}</b><small>{t("Bấm để copy link · bạn bè bấm là vào ngay", "Tap to copy link · friends join in one tap")}</small></span>
-          {watchers > 0 ? <em><Eye aria-hidden />{watchers}</em> : <Copy aria-hidden />}
-        </button>
         {emojiOpen && <div className="drama-react">{REACTIONS.map((e) => <button key={e} type="button" aria-label={e} onClick={() => burst(e)}>{e}</button>)}</div>}
         {!star ? <><button type="button" className="drama-emoji-toggle solo" aria-label={t("Thả cảm xúc", "React")} aria-expanded={emojiOpen} onClick={() => setEmojiOpen((o) => !o)}>😂</button><button type="button" className="drama-lockbar" onClick={() => setPaywall(true)}><Lock aria-hidden /> {t("Chỉ Nhân vật chính mới được chen vào — Mở khóa", "Only the Main Star can butt in — Unlock")}</button></>
           : showFinale ? <div className="drama-cards">{SEAT_ENDINGS[seat].map((e) => <button key={e.id} type="button" disabled={busy} onClick={() => void play({ finale: e[lang] })}>{e.emoji} {e[lang]}</button>)}</div>
@@ -486,6 +482,7 @@ export function DramaRoom() {
             <div className="drama-tray-tabs" role="tablist">
               <button type="button" role="tab" aria-selected={tray === "actions"} onClick={() => setTray("actions")}>{t("Hành động", "Moves")}</button>
               <button type="button" role="tab" aria-selected={tray === "chaos"} onClick={() => setTray("chaos")}>🃏 {t("Thẻ hỗn loạn", "Chaos cards")} <small>{CHAOS_CARDS.length - chaosUsed.length}</small></button>
+              <button type="button" className="drama-invite-pill" onClick={() => void invite()} disabled={!inviteUrl} aria-label={t("Mời bạn bè vào hóng — copy link", "Invite friends to watch — copy link")}><UserPlus aria-hidden />{t("Mời bạn", "Invite")}{watchers > 0 && <em><Eye aria-hidden />{watchers}</em>}</button>
             </div>
             {tray === "actions" ? <div className="drama-cards">{SEAT_MOVES[seat].map((a) => <button key={a.id} type="button" onClick={() => {
                 const target = active[Math.floor(Math.random() * active.length)] ?? null;

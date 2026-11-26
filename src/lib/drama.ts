@@ -200,7 +200,7 @@ export function castPool<T extends { gender: string }>(people: T[], pref: Dating
   return people.filter((p) => p.gender === pref);
 }
 /** "them": 1 accused partner (+1 optional rival). "me": 2–3 lovers who found out about each other. */
-export function castLimits(seat: HotSeat) { return seat === "me" || seat === "watch" ? { min: 2, max: 3 } : { min: 1, max: 2 }; }
+export function castLimits(seat: HotSeat) { return seat === "me" || seat === "watch" ? { min: 2, max: 2 } : { min: 1, max: 2 }; }
 
 export const SEAT_ENDINGS: Record<HotSeat, { id: string; emoji: string; vi: string; en: string }[]> = {
   them: [
