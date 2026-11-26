@@ -1,5 +1,5 @@
 // Pressure timer, suspicion meters, wildcard events and ranked outcomes for the Drama Room.
-export const PANIC_SECONDS = 30;
+export const PANIC_SECONDS = 10;
 export const FAST_REPLY_SECONDS = 10;
 
 /** Should a panic countdown start after this AI batch? */

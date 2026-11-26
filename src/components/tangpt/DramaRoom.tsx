@@ -307,7 +307,7 @@ export function DramaRoom() {
       if (newHeat >= 60) burst(newHeat >= 85 ? "🔥" : "🚩", 4);
       setHeat(newHeat);
       const r = baseRound + 1; setRound(r);
-      if (isStar && !finale && !isFinale(r, newHeat) && needsPanic(res.lines, newHeat)) setPanicAt(Date.now());
+      if (isStar && !finale && !isFinale(r, newHeat)) setPanicAt(Date.now()); // patience window, then auto-escalate
       const wc = !finale && !isFinale(r, newHeat) ? rollWildcard(r, wildUsed) : null;
       if (wc && isStar) {
         setWildUsed((u) => [...u, wc.id]);
@@ -362,9 +362,8 @@ export function DramaRoom() {
       setNow(Date.now());
       if (Date.now() - panicAt >= PANIC_SECONDS * 1000) {
         clearInterval(id); setPanicAt(null); setMySusp((v) => userSuspicionAfter(v, null));
-        setLines((l) => [...l, { id: ++seq, speaker: "", text: t("Cả nhóm chờ câu trả lời", "The group waits for your answer"), system: true, event: { icon: "⏰", title: t("Cả nhóm đang chờ", "They're waiting"), sub: t("Bạn vẫn có thể trả lời", "You can still reply") } }]);
-        burst("😤", 8);
-        void play({ chaos: seat === "me" ? "The user has paused. Ask about the existing incident or repairing trust after a confession; silence is not new evidence." : "The mutual friend has paused. The selected avatars ask for an opinion on their existing dispute, not an alibi or admission of guilt.", chaosHeat: 15 });
+        burst("😤", 6);
+        void play({ chaos: seat === "me" ? "The user stayed silent. React briefly to the silence about the existing incident (no new evidence, silence is not a confession), then the avatars keep arguing with each other about it." : "The mutual friend stayed quiet. The selected avatars keep arguing with each other about their existing dispute.", chaosHeat: 10 });
       }
     }, 250);
     return () => clearInterval(id);
@@ -473,9 +472,9 @@ export function DramaRoom() {
         onPublish={async (headline, quote) => { const r = await publish({ data: { room_id: roomId, headline, quote, ending, heat } }); if (r.ok) { setPublished(true); toast.success(t("Đã đăng lên Bảng Bóc Phốt", "Posted to the Hall of Fame")); } }}
         onAgain={() => { setPhase("lobby"); setTab("hall"); }} /></>
       : <footer className="drama-foot">
-        {panicAt !== null && star && <div className={`drama-panic-pop ${panicLeft <= 10 ? "urgent" : ""}`} role="timer" aria-live="off" aria-label={t("Trả lời ngay trước khi dây cháy hết", "Answer before the fuse burns out")}
+        {panicAt !== null && star && <div className={`drama-panic-pop ${panicLeft <= 3 ? "urgent" : ""}`} role="timer" aria-live="off" aria-label={t("Trả lời ngay trước khi dây cháy hết", "Answer before the fuse burns out")}
           style={{ ["--fuse" as string]: `${(panicLeft / PANIC_SECONDS) * 360}deg` }}>
-          <span aria-hidden>{panicLeft > PANIC_SECONDS - 10 ? "😇" : panicLeft > 10 ? "😰" : "🤥"}</span><b aria-hidden>🧨</b>
+          <span aria-hidden>{panicLeft > PANIC_SECONDS * 0.66 ? "😇" : panicLeft > PANIC_SECONDS * 0.33 ? "😰" : "🤥"}</span><b aria-hidden>🧨</b>
         </div>}
         {emojiOpen && <div className="drama-react">{REACTIONS.map((e) => <button key={e} type="button" aria-label={e} onClick={() => burst(e)}>{e}</button>)}</div>}
         {!star ? <><button type="button" className="drama-emoji-toggle solo" aria-label={t("Thả cảm xúc", "React")} aria-expanded={emojiOpen} onClick={() => setEmojiOpen((o) => !o)}>😂</button><button type="button" className="drama-lockbar" onClick={() => setPaywall(true)}><Lock aria-hidden /> {t("Chỉ Nhân vật chính mới được chen vào — Mở khóa", "Only the Main Star can butt in — Unlock")}</button></>
