@@ -57,7 +57,9 @@ export const dramaTurn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({
     room_id: z.string().uuid(),
-    cast: z.array(member).min(2).max(6),
+    // "My partner got caught" legitimately runs with a single partner (a crasher joins later),
+    // so the roster must accept one member — min(2) here silently killed every one-partner room.
+    cast: z.array(member).min(1).max(6),
     speakers: z.array(z.string().max(40)).min(1).max(4),
     topic: z.string().max(200),
     rumor: z.string().max(500),
