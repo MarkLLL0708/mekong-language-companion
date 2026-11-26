@@ -45,13 +45,20 @@ function VoiceBurn({ text, p }: { text: string; p?: PersonaRow | undefined }) {
   const [state, setState] = useState<"idle" | "loading" | "playing">("idle");
   async function go() {
     if (state === "playing") { playing?.pause(); setState("idle"); return; }
+    // Unlock audio inside the tap so the browser allows playback after the network wait.
+    const audio = new Audio();
+    audio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+    void audio.play().catch(() => {});
+    playing?.pause(); playing = audio;
     setState("loading");
     try {
-      const res = await synth({ data: { text, persona_gender: (p?.persona_gender as "female") ?? "female", region: (p?.region as "south") ?? "south" } });
+      const language = /[ăâđêôơưáàảãạéèẻẽẹíìỉĩịóòỏõọúùủũụýỳỷỹỵ]/i.test(text) ? "vi" : "en";
+      const res = await synth({ data: { text, language, ...(p?.slug ? { persona_slug: p.slug } : {}), persona_gender: (p?.persona_gender as "female") ?? "female", region: (p?.region as "south") ?? "south" } });
       const bin = atob(res.audio_base64); const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-      const audio = new Audio(URL.createObjectURL(new Blob([bytes], { type: res.content_type })));
-      playing?.pause(); playing = audio;
+      if (playing !== audio) return;
+      audio.pause();
+      audio.src = URL.createObjectURL(new Blob([bytes], { type: res.content_type }));
       audio.onended = () => setState("idle"); audio.onpause = () => setState("idle");
       await audio.play(); setState("playing");
     } catch { setState("idle"); toast.error(t("Không phát được ghi âm", "Couldn't play the voice note")); }
@@ -618,9 +625,28 @@ function ShareCard({ t, cast, faces, ending, heat, lines, topic, published, onPu
     g.font = `22px ${sans}`; g.fillText("tangpt.lovable.app", 790, H - 30);
     const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/png"));
     if (!blob) return;
-    const file = new File([blob], "tan-scandal.png", { type: "image/png" });
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "Tán-Scandal" }).catch(() => {}); return; }
+    return blob;
+  }
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareUrl = typeof window !== "undefined" ? window.location.origin : "https://tangpt.lovable.app";
+  const shareText = `${headline}${quote ? ` — “${quote.text.slice(0, 120)}”` : ""}`;
+  async function download() {
+    const blob = await share(); if (!blob) return;
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "tan-scandal.png"; a.click();
+    return blob;
+  }
+  async function toSocial(kind: "facebook" | "zalo" | "tiktok") {
+    if (kind === "tiktok") {
+      const win = window.open("about:blank", "_blank");
+      await download();
+      await navigator.clipboard?.writeText(`${shareText} ${shareUrl}`).catch(() => {});
+      toast.success(t("Đã lưu ảnh và chép caption — đăng lên TikTok nhé!", "Poster saved and caption copied — post it on TikTok!"));
+      if (win) win.location.href = "https://www.tiktok.com/upload"; return;
+    }
+    const u = encodeURIComponent(shareUrl);
+    const href = kind === "facebook" ? `https://www.facebook.com/sharer/sharer.php?u=${u}&quote=${encodeURIComponent(shareText)}` : `https://sp.zalo.me/share_inline?u=${u}`;
+    if (kind === "zalo") { await navigator.clipboard?.writeText(`${shareText} ${shareUrl}`).catch(() => {}); }
+    window.open(href, "_blank", "noopener,width=640,height=640");
   }
   return <div className="drama-end">
     <div className="drama-card">
@@ -631,10 +657,16 @@ function ShareCard({ t, cast, faces, ending, heat, lines, topic, published, onPu
       <p className="drama-score">🚩 Red flag {score}/10</p>
     </div>
     <div className="drama-end-actions">
-      <Button onClick={() => void share()}><Share2 aria-hidden /> {t("Chia sẻ", "Share")}</Button>
+      <Button onClick={() => setShareOpen((v) => !v)} aria-expanded={shareOpen}><Share2 aria-hidden /> {t("Chia sẻ", "Share")}</Button>
       <Button variant="secondary" disabled={published} onClick={() => void onPublish(headline, quote ? `${quote.text} — ${quote.speaker}` : "").catch(() => {})}><Trophy aria-hidden /> {published ? t("Đã đăng", "Posted") : t("Đăng Bảng Bóc Phốt", "Post to Hall of Fame")}</Button>
       <Button variant="outline" onClick={onAgain}>{t("Xong", "Done")}</Button>
     </div>
+    {shareOpen && <div className="drama-share-sheet" role="group" aria-label={t("Chia sẻ", "Share")}>
+      <Button variant="secondary" onClick={() => void download()}>💾 {t("Tải ảnh", "Download image")}</Button>
+      <Button variant="secondary" onClick={() => void toSocial("tiktok")}>🎵 TikTok</Button>
+      <Button variant="secondary" onClick={() => void toSocial("zalo")}>💬 Zalo</Button>
+      <Button variant="secondary" onClick={() => void toSocial("facebook")}>📘 Facebook</Button>
+    </div>}
   </div>;
 }
 

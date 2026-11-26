@@ -6,6 +6,7 @@ export type SynthesizeInput = {
   style_prompt: string;
   speed: number;
   late_night: boolean;
+  language?: "vi" | "en";
 };
 
 export type SynthesizeResult = { bytes: Uint8Array; contentType: string };
@@ -122,7 +123,7 @@ const vbee: VoiceAdapter = {
 const cartesia: VoiceAdapter = {
   key: "cartesia",
   envKeys: ["CARTESIA_API_KEY"],
-  async synthesize({ text, voice_id, speed, late_night }) {
+  async synthesize({ text, voice_id, speed, late_night, language }) {
     const key = env("CARTESIA_API_KEY");
     if (!key) throw new VoiceError("missing_key", "CARTESIA_API_KEY is required.");
     assertVoiceId(voice_id);
@@ -139,7 +140,7 @@ const cartesia: VoiceAdapter = {
         model_id: "sonic-3",
         transcript: text,
         voice: { mode: "id", id: voice_id },
-        language: "vi",
+        language: language === "en" ? "en" : "vi",
         speed: effectiveSpeed(speed, late_night) < 1 ? "slow" : "normal",
         output_format: { container: "wav", encoding: "pcm_s16le", sample_rate: 44100 },
       }),

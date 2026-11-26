@@ -12,6 +12,8 @@ export type VoiceTtsInput = {
   persona_gender?: PersonaGender;
   age_vibe?: "genz" | "27_35";
   late_night?: boolean;
+  persona_slug?: string;
+  language?: "vi" | "en";
 };
 
 export type VoiceTtsPayload = {
@@ -90,7 +92,7 @@ export const voiceTts = createServerFn({ method: "POST" })
     let region: Region = normalizeRegion(data.region, "south");
     let ageVibe = data.age_vibe ?? "genz";
     let profile: ProfileRow | null = null;
-    let slug: string | null = null;
+    let slug: string | null = data.persona_slug ? String(data.persona_slug).slice(0, 60) : null;
 
     if (data.companion_id) {
       const { data: companion } = await supabase
@@ -167,6 +169,7 @@ export const voiceTts = createServerFn({ method: "POST" })
         style_prompt: style,
         speed: Number(profile.speed ?? 1) || 1,
         late_night: lateNight,
+        language: data.language === "en" ? "en" : "vi",
       });
       return {
         audio_base64: toBase64(result.bytes),
