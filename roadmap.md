@@ -1,4 +1,5 @@
 # TánGPT
+- [x] Drama Room: priority user interruptions, named typing, roomier messages, and scenario-connected gossip reactions; verified with a temporary signed-in user at 503×563 and desktop, with 38 tests passing.
 - [x] Video calls: gesture panel (anti-repeat timing), outfit/scene presets, instant interrupt button; Live rooms with comments, cheers, gift-first batched host replies and injection filter (live room verified signed-in)
 - [ ] Verify gestures/outfits/interrupt in a real published video call — preview cannot open the call relay; visual outfit/scene change depends on Vidu accepting reference switching for this session type
 - [x] Companion chat now runs Gemini 3.5 Flash directly on the saved Google key (verified in the preview chat; 3.1 Pro stays selectable and falls back to Lovable AI while Google returns quota errors).

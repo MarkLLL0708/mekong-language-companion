@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { parseLines, parseRich, FREE_LINE_LIMIT, type RichLine } from "./drama";
 import { COMPANION_MODEL } from "./tangpt-config";
+import { dramaInterruptionRule } from "./drama-turn-control";
 
 const member = z.object({ slug: z.string().max(80), name: z.string().max(40), gender: z.string().max(20), personality: z.string().max(400), city: z.string().max(60) });
 
@@ -69,6 +70,8 @@ export const dramaTurn = createServerFn({ method: "POST" })
     userGender: z.string().max(20).default("unspecified"),
     accused: z.string().max(40).default(""),
     opening: z.boolean().default(false),
+    interrupted: z.boolean().default(false),
+    interruptedSpeaker: z.string().max(40).default(""),
     lang: z.enum(["vi", "en"]),
     heat: z.number().min(0).max(100),
     history: z.array(z.object({ speaker: z.string().max(40), text: z.string().max(400) })).max(30),
@@ -113,7 +116,8 @@ Người dùng là NHÂN VẬT CHÍNH, giới tính ${you}. Tình huống: ${dat
 ${seatRule}
 MỌI tin nhắn nói TRỰC TIẾP với người dùng hoặc về người dùng. Nhân vật xưng hô đúng giới tính người dùng. Không nói chuyện phiếm ngoài lề. Sau mỗi lượt, dừng lại chờ người dùng phản ứng.
 Độ nóng hiện tại: ${data.heat}/100 — càng nóng càng gay gắt, cà khịa, bảo nhau im đi, mỉa mai (chửi nhẹ kiểu "ê im đi", "xạo vừa thôi", không tục tĩu nặng, không phân biệt, không bạo lực).
-Mỗi nhân vật giọng vùng miền riêng, tin nhắn ngắn như chat thật, dùng emoji.${openRule}${crashRule}${specRule}${chaosRule}${finaleRule}
+Mỗi nhân vật giọng vùng miền riêng, tin nhắn ngắn như chat thật, dùng emoji.${openRule}${crashRule}${specRule}${chaosRule}${finaleRule}${dramaInterruptionRule(data.interrupted, data.interruptedSpeaker)}
+STORY CRAFT: Every reply advances THIS scenario: a specific excuse, a contradiction in already-shown evidence, a jealous reveal, or a pointed question. No unrelated scandal, repeated accusations, or nonstop shouting. Use brief emotional beats and varied reactions, let gossip expose competing motives, and leave one clear opening for the user's response. Never decide the user's actions or feelings for them.
 Viết ${count} tin nhắn, chỉ các nhân vật: ${speakers.join(", ")}. Định dạng mỗi dòng: Tên: [bpm=NN] nội dung.
 - bpm là nhịp tim 60-180: bình tĩnh ~75, chột dạ/nói dối >130. Nếu nhân vật đang nói dối thêm [lie] sau bpm.
 - Thỉnh thoảng (tối đa 1 lần mỗi lượt) một nhân vật tung bằng chứng: thêm [grab: cuốc Grab lúc mấy giờ đi đâu] hoặc [bill: tên quán/nhà hàng, giờ, món cho 2 người] hoặc [bank: tên cửa hàng, giờ, số tiền bị trừ] hoặc [story: mô tả story close friends] hoặc [voice: câu ghi âm bị lộ] hoặc [location: địa điểm định vị bị lộ]. Mô tả ngắn, cụ thể (giờ, địa điểm, tên quán).

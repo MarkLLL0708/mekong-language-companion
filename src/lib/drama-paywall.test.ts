@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FREE_LINE_LIMIT, ROOM_UNLOCK_CREDITS, canAct, freeLinesLeft, parseRich } from "./drama";
+
+// These rules cover deployment billing, independently of the temporary test bypass.
+vi.mock("./test-mode", () => ({ PAYWALL_OFF: false }));
 
 describe("drama paywall", () => {
   it("free rooms show 10 messages", () => { expect(FREE_LINE_LIMIT).toBe(10); expect(freeLinesLeft(7)).toBe(3); expect(freeLinesLeft(12)).toBe(0); });

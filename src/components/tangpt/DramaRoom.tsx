@@ -1,6 +1,7 @@
 import { PAYWALL_OFF } from "@/lib/test-mode";
 import type React from "react";
 import { MAX_ROUNDS } from "@/lib/drama";
+import { DramaTurnControl, dramaSecondsLeft, waitForDramaMessage } from "@/lib/drama-turn-control";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PANIC_SECONDS, needsPanic, rankOutcome, rollWildcard, suspicionAfter, userSuspicionAfter, type Outcome } from "@/lib/drama-intensity";
 import { Link } from "@tanstack/react-router";
@@ -142,6 +143,11 @@ export function DramaRoom() {
   const [heat, setHeat] = useState(10);
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [typingSpeaker, setTypingSpeaker] = useState("");
+  const typingRef = useRef("");
+  const turnControl = useRef(new DramaTurnControl());
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
   const [draft, setDraft] = useState("");
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [crasher, setCrasher] = useState<CastMember | null>(null);
@@ -179,7 +185,13 @@ export function DramaRoom() {
   const active = [...cast.map((c) => c.name), ...(crashed && crasher ? [crasher.name] : [])];
   const shown = lines.filter((l) => !l.me && !l.system).length;
 
-  useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" }); }, [lines, busy]);
+  useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" }); }, [lines, busy, typingSpeaker]);
+  useEffect(() => () => turnControl.current.cancel(), []);
+  useEffect(() => {
+    if (phase !== "lobby") return;
+    turnControl.current.cancel();
+    typingRef.current = ""; setTypingSpeaker(""); setBusy(false);
+  }, [phase]);
   useEffect(() => { if (paywall) void wallet().then((w) => setBalance(w.balance)).catch(() => setBalance(0)); }, [paywall, wallet]);
   useEffect(() => { if (!poll || poll.pick) return; const id = setTimeout(() => setPoll(null), Math.max(0, poll.until - Date.now())); return () => clearTimeout(id); }, [poll]);
 
@@ -214,7 +226,8 @@ export function DramaRoom() {
   }, [lines, heat, round, phase, busy]);
   useEffect(() => {
     if (busy || phase !== "room" || !pendingRef.current.length) return;
-    const c = pendingRef.current.shift()!;
+    const c = pendingRef.current.shift();
+    if (!c) return;
     void play({ move: c.text, spectator: c.name });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick, busy, phase]);
@@ -240,7 +253,13 @@ export function DramaRoom() {
     const { move = "", actionId = null, target = null, finale = "", chaos = "" } = opts;
     const wantProof: EvidenceKind | null = opts.proof ?? (actionId === "receipts" && seat === "them" ? "bill" : null);
     const rid = opts.room ?? roomId;
-    if (busy || !rid) return;
+    const priority = Boolean(move && !opts.spectator);
+    if (!rid || (turnControl.current.running && !priority)) return;
+    const interrupted = priority && turnControl.current.running;
+    const interruptedSpeaker = interrupted ? typingRef.current : "";
+    const signal = turnControl.current.begin();
+    const current = () => turnControl.current.current(signal);
+    const visibleLines = linesRef.current;
     setBusy(true);
     if ((move || actionId || chaos) && panicAt !== null) { const secs = (Date.now() - panicAt) / 1000; setMySusp((v) => userSuspicionAfter(v, secs)); if (secs <= 10) burst("🧊", 4); }
     setPanicAt(null);
@@ -250,31 +269,39 @@ export function DramaRoom() {
     const crashNow = !finale && shouldCrash(newHeat, crashedRef.current || crashed, !!crasher, round);
     if (crashNow && crasher) {
       crashedRef.current = true;
+      setCrashed(true);
       setLines((l) => [...l, { id: ++seq, speaker: "", text: t(`🔔 ${crasher.name} vừa vào nhóm chat mà không ai mời…`, `🔔 ${crasher.name} joined the chat uninvited…`), system: true }]);
       setShake(true); setTimeout(() => setShake(false), 600); burst("😱", 10);
     }
-    const lastSpeakers = lines.filter((l) => !l.me && !l.system).slice(-2).map((l) => l.speaker);
+    const lastSpeakers = visibleLines.filter((l) => !l.me && !l.system).slice(-2).map((l) => l.speaker);
     const accused = seat === "them" ? cast[0]?.name ?? "" : "";
-    const speakers = finale || opts.opening ? (opts.opening && seat === "them" ? [accused] : active) : pickSpeakers(active, lastSpeakers, target ?? (seat === "them" && Math.random() < 0.6 ? accused : null));
-    const history = [...lines, ...(move ? [{ id: 0, speaker: "Người dùng", text: move, me: true, spec: opts.spectator } as Line] : [])].filter((l) => !l.system).map((l) => ({ speaker: l.spec ? `Bạn của người dùng (${l.spec})` : l.me ? "Người dùng" : l.speaker, text: l.text.slice(0, 400) }));
+    const speakers = finale || opts.opening ? (opts.opening && seat === "them" ? [accused] : active) : pickSpeakers(active, lastSpeakers, target ?? (interruptedSpeaker || (seat === "them" && Math.random() < 0.6 ? accused : null)));
+    const firstSpeaker = crashNow && crasher ? crasher.name : speakers[0] ?? cast[0]?.name ?? "";
+    typingRef.current = firstSpeaker; setTypingSpeaker(firstSpeaker);
+    const history = [...visibleLines, ...(move ? [{ id: 0, speaker: "Người dùng", text: move, me: true, spec: opts.spectator } as Line] : [])].filter((l) => !l.system).map((l) => ({ speaker: l.spec ? `Bạn của người dùng (${l.spec})` : l.me ? "Người dùng" : l.speaker, text: l.text.slice(0, 400) }));
     try {
       const res = await turn({ data: {
         room_id: rid, cast: cast.map(toMember).concat(crashed && crasher ? [crasher] : []), speakers, topic, rumor: SCENARIO_PROOF[scenario.id] ? `${rumor} ${t("Bằng chứng đã ghim trong nhóm", "Proof pinned in the chat")}: ${SCENARIO_PROOF[scenario.id]!.venue ?? ""} ${SCENARIO_PROOF[scenario.id]!.time} — ${SCENARIO_PROOF[scenario.id]!.caption[li]}`.slice(0, 500) : rumor, role, lang, heat: newHeat,
         history: history.slice(-20), userMove: move, chaos: wantProof ? `${chaos} BẮT BUỘC: tin nhắn đầu tiên kèm [${wantProof}: tên chỗ, giờ, chi tiết cụ thể].`.trim().slice(0, 200) : chaos, crasher, crashNow, crasherSecret: secret, finale,
         userGender: profile?.gender ?? "unspecified", accused, spectator: opts.spectator ?? "", opening: !!opts.opening,
-      } });
+        interrupted, interruptedSpeaker,
+      }, signal });
+      if (!current()) return;
       if (res.blocked) { setPaywall(true); return; }
       if (!res.lines.length) toast.error(t("Cả nhóm im re… thử lại nhé", "Everyone went quiet… try again"));
       // A "show the receipts" move must always produce a visible receipt, even if the AI forgot the tag.
       const shownLines = wantProof && res.lines.length && !res.lines.some((l) => l.evidence)
         ? res.lines.map((l, i) => i === 0 ? { ...l, evidence: { kind: wantProof, caption: l.text.slice(0, 100) } } : l) : res.lines;
       for (const [i, ln] of shownLines.entries()) {
-        await new Promise((r) => setTimeout(r, i === 0 ? 900 : 3200 + Math.min(1800, ln.text.length * 20)));
+        if (!current()) return;
+        typingRef.current = ln.speaker; setTypingSpeaker(ln.speaker);
+        if (!await waitForDramaMessage(i === 0 ? (interrupted ? 150 : 900) : 3200 + Math.min(1800, ln.text.length * 20), signal) || !current()) return;
         const burn = isStar && (ln.evidence?.kind === "voice" || !!finale || (crashNow && ln.speaker === crasher?.name) || (ln.lying && newHeat >= 60));
         setLines((l) => [...l, { ...ln, id: ++seq, burn }]);
         setSusp((m) => ({ ...m, [ln.speaker]: suspicionAfter(m[ln.speaker] ?? 30, ln) }));
         if (ln.lying) burst("🚨", 3);
       }
+      if (!current()) return;
       if (newHeat >= 60) burst(newHeat >= 85 ? "🔥" : "🚩", 4);
       if (crashNow) setCrashed(true);
       setHeat(newHeat);
@@ -284,6 +311,7 @@ export function DramaRoom() {
       if (wc && isStar) {
         setWildUsed((u) => [...u, wc.id]);
         setTimeout(() => {
+          if (!current()) return;
           setLines((l) => [...l, { id: ++seq, speaker: "", text: `${wc.emoji} ${t("BIẾN BẤT NGỜ", "WILDCARD")}: ${t(wc.vi, wc.en)}`, system: true, ...(WILD_KIND[wc.id] ? { wild: { kind: WILD_KIND[wc.id]!, caption: t(wc.vi, wc.en) } } : {}) }]);
           setShake(true); setTimeout(() => setShake(false), 600); burst(wc.emoji, 8);
           setPanicAt(null);
@@ -292,13 +320,18 @@ export function DramaRoom() {
       }
       if (shouldPoll(r, polled) && active.length >= 2) {
         const [a, b] = [...active].sort(() => Math.random() - 0.5);
-        setPoll({ a: a!, b: b!, until: Date.now() + 8000 }); setPolled(true);
+        if (a && b) { setPoll({ a, b, until: Date.now() + 8000 }); setPolled(true); }
       }
       if (finale) { const vals = Object.values(susp); setOutcome(rankOutcome(seat, mySusp, vals.length ? Math.max(...vals) : 0, newHeat)); setEnding(finale); setPhase("ended"); }
-      if (!isStar && shown + res.lines.length >= FREE_LINE_LIMIT) setTimeout(() => setPaywall(true), 900);
+      if (!isStar && shown + res.lines.length >= FREE_LINE_LIMIT) setTimeout(() => { if (current()) setPaywall(true); }, 900);
     } catch {
-      toast.error(t("Không gửi được, thử lại nhé", "Couldn't send, try again"));
-    } finally { setBusy(false); }
+      if (current()) toast.error(t("Không gửi được, thử lại nhé", "Couldn't send, try again"));
+    } finally {
+      if (current()) {
+        turnControl.current.finish(signal);
+        typingRef.current = ""; setTypingSpeaker(""); setBusy(false);
+      }
+    }
   }
 
   async function start() {
@@ -349,7 +382,7 @@ export function DramaRoom() {
     return () => clearInterval(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panicAt]);
-  const panicLeft = panicAt === null ? 0 : Math.max(0, PANIC_SECONDS - (now - panicAt) / 1000);
+  const panicLeft = panicAt === null ? 0 : dramaSecondsLeft(panicAt, now, PANIC_SECONDS);
 
   async function unlock() {
     setBusy(true);
@@ -428,7 +461,7 @@ export function DramaRoom() {
       {SCENARIO_PROOF[scenario.id] && <div className="drama-system-wrap drama-pinned"><div className="drama-system">📌 {t("Bằng chứng khiến mọi chuyện bắt đầu", "The proof that started it all")}</div><ProofCard kind={SCENARIO_PROOF[scenario.id]!.kind} caption={SCENARIO_PROOF[scenario.id]!.caption[li]} detail={SCENARIO_PROOF[scenario.id]!} who={cast[0]?.name} /></div>}
       {lines.map((l) => l.system ? <div key={l.id} className="drama-system-wrap"><div className="drama-system">{l.text}</div>{l.wild && <ProofCard kind={l.wild.kind} caption={l.wild.caption} />}</div>
         : <div key={l.id} className={`drama-msg ${l.me ? "me" : ""}`}>
-          {!l.me && <Face p={byName.get(l.speaker)} size={32} />}
+          {!l.me && <Face p={byName.get(l.speaker)} size={38} />}
           <div>
             <strong>{l.speaker}{!l.me && l.bpm ? <span className={`drama-bpm ${l.lying ? "lying" : l.bpm >= 115 ? "nervous" : ""}`} title={t("Nhịp tim", "Heart rate")}><HeartPulse aria-hidden /> {l.bpm}</span> : null}</strong>
             {l.lying && <span className="drama-stamp">{t("XẠO!", "LYING!")}</span>}
@@ -437,7 +470,10 @@ export function DramaRoom() {
             {l.burn && <VoiceBurn text={l.evidence?.kind === "voice" ? l.evidence.caption : l.text} p={byName.get(l.speaker)} />}
           </div>
         </div>)}
-      {busy && <div className="drama-typing">{t("Đang có người gõ…", "Someone is typing…")}</div>}
+      {busy && typingSpeaker && <div className="drama-typing" role="status">
+        <Face p={byName.get(typingSpeaker)} size={38} />
+        <div className="drama-typing-bubble"><span>{t(`${typingSpeaker} đang gõ…`, `${typingSpeaker} is typing…`)}</span><span className="drama-typing-dots" aria-hidden><i /><i /><i /></span></div>
+      </div>}
     </div>
     {poll && <div className="drama-poll" role="dialog" aria-label={t("Bình chọn nhanh", "Quick poll")}>
       {poll.pick ? <p>{t("Máy đo nhịp tim nói:", "Lie detector says:")} <b>{bpmLeader || poll.pick}</b> {bpmLeader === poll.pick ? t("— bạn đoán đúng! 🎯", "— you called it! 🎯") : t("— bất ngờ chưa 😏", "— plot twist 😏")}
@@ -462,7 +498,7 @@ export function DramaRoom() {
               <button type="button" role="tab" aria-selected={tray === "actions"} onClick={() => setTray("actions")}>{t("Hành động", "Moves")}</button>
               <button type="button" role="tab" aria-selected={tray === "chaos"} onClick={() => setTray("chaos")}>🃏 {t("Thẻ hỗn loạn", "Chaos cards")} <small>{CHAOS_CARDS.length - chaosUsed.length}</small></button>
             </div>
-            {tray === "actions" ? <div className="drama-cards">{SEAT_MOVES[seat].map((a) => <button key={a.id} type="button" disabled={busy} onClick={() => {
+            {tray === "actions" ? <div className="drama-cards">{SEAT_MOVES[seat].map((a) => <button key={a.id} type="button" onClick={() => {
                 const target = active[Math.floor(Math.random() * active.length)] ?? null;
                 void play({ move: a.id === "side" && target ? `${a[lang]} ${target}` : a[lang], actionId: a.id, target: seat === "them" ? cast[0]?.name ?? target : target });
               }}>{a.emoji} {a[lang]}</button>)}</div>
@@ -472,12 +508,12 @@ export function DramaRoom() {
                 setLines((l) => [...l, { id: ++seq, speaker: "", text: `${c.emoji} ${t("Bạn tung thẻ", "You played")}: ${c[lang]}${target ? ` → ${target}` : ""}`, system: true }]);
                 void play({ chaos: `${c.prompt}${target ? ` (nhắm vào ${target})` : ""}`, chaosHeat: c.heat, target, ...(c.id === "bank" ? { proof: "bank" as const } : {}) });
               }}>{c.emoji} {c[lang]}</button>)}</div>}
-            <form className="drama-compose" onSubmit={(e) => { e.preventDefault(); const v = draft.trim(); if (!v) return; setDraft(""); const target = active.find((n) => v.toLowerCase().includes(n.toLowerCase())) ?? null; void play({ move: v, target }); }}>
-              <button type="button" className="drama-emoji-toggle" aria-label={t("Thả cảm xúc", "React")} aria-expanded={emojiOpen} onClick={() => setEmojiOpen((o) => !o)}>😂</button>
-              <textarea rows={1} value={draft} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder={seat === "me" ? t("Giải thích đi…", "Explain yourself…") : t("“Bạn đang nói dối!”", "“You're lying!”")} aria-label={t("Tin nhắn", "Message")} />
-              <button type="submit" disabled={busy || !draft.trim()} aria-label={t("Gửi", "Send")}><Send /></button>
-            </form>
           </>}
+        {star && <form className="drama-compose" onSubmit={(e) => { e.preventDefault(); const v = draft.trim(); if (!v) return; setDraft(""); const target = active.find((n) => v.toLowerCase().includes(n.toLowerCase())) ?? null; void play({ move: v, target }); }}>
+          <Button type="button" variant="ghost" className="drama-emoji-toggle" aria-label={t("Thả cảm xúc", "React")} aria-expanded={emojiOpen} onClick={() => setEmojiOpen((o) => !o)}>😂</Button>
+          <textarea rows={2} value={draft} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder={seat === "me" ? t("Giải thích đi…", "Explain yourself…") : t("“Bạn đang nói dối!”", "“You're lying!”")} aria-label={t("Tin nhắn", "Message")} />
+          <Button type="submit" size="icon" disabled={!draft.trim()} aria-label={t("Gửi", "Send")}><Send /></Button>
+        </form>}
       </footer>}
     {paywall && !star && <div className="drama-paywall" role="dialog" aria-modal="true" aria-labelledby="pw-title">
       <div className="drama-paywall-card">

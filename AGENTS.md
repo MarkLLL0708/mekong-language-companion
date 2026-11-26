@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 - Daily story moments are derived client-side from character photos (src/lib/stories.ts), not stored rows — keeps them free and in sync with admin media.
 - Character life status is derived from the character's region and Vietnam time (src/lib/persona-routine.ts), never stored — the same helper feeds both the chat UI and the AI prompt so they stay consistent.
+- Drama turns use an abortable latest-turn controller; only its current signal may publish messages or deferred events, so user interruptions cannot be overwritten by stale replies.
