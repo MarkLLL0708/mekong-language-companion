@@ -450,7 +450,7 @@ export function DramaRoom() {
         <span style={{ width: `${heat}%` }} /><em>{t("Chương", "Chapter")} {Math.min(round + 1, MAX_ROUNDS)}/{MAX_ROUNDS} {"🔥".repeat(heat >= 75 ? 3 : heat >= 45 ? 2 : 1)}</em>
       </div>
       {star ? <span className="drama-badge star"><Crown aria-hidden /> {t("Chính", "Star")}</span>
-        : <span className="drama-badge">👀 {Math.min(shown, FREE_LINE_LIMIT)}/{FREE_LINE_LIMIT}</span>}
+        : <span className="drama-badge drama-peek" role="meter" aria-valuenow={Math.min(shown, FREE_LINE_LIMIT)} aria-valuemin={0} aria-valuemax={FREE_LINE_LIMIT} aria-label={t("Phần xem thử", "Free preview")}>👀<span className="drama-peek-dots" aria-hidden>{Array.from({ length: 5 }, (_, i) => <i key={i} data-on={shown < (i + 1) * (FREE_LINE_LIMIT / 5) ? "1" : "0"} />)}</span></span>}
       <button type="button" className="drama-x" aria-label={t("Rời phòng", "Leave room")} onClick={() => setPhase("lobby")}><X /></button>
     </header>
     {star && <div className="drama-meters" aria-label={t("Đồng hồ nghi ngờ", "Suspicion meters")}>
@@ -492,7 +492,7 @@ export function DramaRoom() {
         onAgain={() => { setPhase("lobby"); setTab("hall"); }} /></>
       : <footer className="drama-foot">
         {panicAt !== null && star && <div className={`drama-panic ${panicLeft <= 10 ? "urgent" : ""}`} role="timer" aria-live="off">
-          <span>⏱️ {t("Trả lời ngay!", "Answer now!")} <b>{Math.ceil(panicLeft)}s</b> {panicLeft > PANIC_SECONDS - 10 ? t("· trả lời nhanh = đáng tin", "· fast = believable") : ""}</span>
+          <span aria-label={t("Trả lời ngay trước khi dây cháy hết", "Answer before the fuse burns out")}>{panicLeft > PANIC_SECONDS - 10 ? "😇" : panicLeft > 10 ? "😰" : "🤥"} {t("Trả lời ngay!", "Answer now!")} <b aria-hidden>🧨</b></span>
           <i style={{ width: `${(panicLeft / PANIC_SECONDS) * 100}%` }} />
         </div>}
         <button type="button" className="drama-invite" onClick={() => void invite()} disabled={!inviteUrl}>

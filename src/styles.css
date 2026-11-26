@@ -1279,3 +1279,11 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 .drama-mood[data-mood=busted]{border-color:var(--destructive);animation:drama-throb .8s ease-in-out infinite}
 .drama-watch-page{min-height:100dvh;display:flex;flex-direction:column}
 @media (prefers-reduced-motion:reduce){.drama-narr,.drama-event,.drama-mood{animation:none}}
+
+.drama-peek { display:inline-flex; align-items:center; gap:.35rem; }
+.drama-peek-dots { display:inline-flex; gap:3px; }
+.drama-peek-dots i { width:7px; height:7px; border-radius:999px; background:var(--muted-foreground); opacity:.35; transition:opacity .4s, background .4s; }
+.drama-peek-dots i[data-on="1"] { background:var(--primary); opacity:1; }
+.drama-panic i { position:relative; }
+.drama-panic.urgent b { animation: drama-fuse .5s ease-in-out infinite alternate; display:inline-block; }
+@keyframes drama-fuse { to { transform: scale(1.25) rotate(-8deg); } }
