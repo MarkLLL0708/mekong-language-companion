@@ -1,3 +1,4 @@
+import { PAYWALL_OFF } from "./test-mode";
 // Drama Room engine (AgentVerse-style director): pure logic, shared by UI, server and tests.
 export type DramaRole = "girlfriend" | "detective";
 export type DramaLine = { speaker: string; text: string; emoji?: string };
@@ -122,7 +123,7 @@ export const CHAOS_CARDS = [
 export type ChaosId = (typeof CHAOS_CARDS)[number]["id"];
 
 /** A free/locked room can show at most FREE_LINE_LIMIT character lines and never takes user moves. */
-export function canAct(access: RoomAccess, unlocked: boolean) { return unlocked || access === "pass" || access === "paid"; }
+export function canAct(access: RoomAccess, unlocked: boolean) { return PAYWALL_OFF || unlocked || access === "pass" || access === "paid"; }
 export function freeLinesLeft(shown: number) { return Math.max(0, FREE_LINE_LIMIT - shown); }
 
 /** Read "[bpm=140][lie][grab: caption]" tags the director prepends to a line. */

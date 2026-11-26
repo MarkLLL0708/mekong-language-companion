@@ -1,3 +1,4 @@
+import { PAYWALL_OFF } from "@/lib/test-mode";
 import type React from "react";
 import { MAX_ROUNDS } from "@/lib/drama";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -320,8 +321,8 @@ export function DramaRoom() {
     try {
       const room = await startRoom({ data: { topic, cast: cast.map((p) => p.name) } });
       setRoomId(room.room_id); setAccess(room.access); setUnlocked(room.unlocked); setPhase("room");
-      if (room.access === "locked") { setPaywall(true); return; }
-      setTimeout(() => void play({ room: room.room_id, free: room.unlocked, opening: true }), 50);
+      if (room.access === "locked" && !PAYWALL_OFF) { setPaywall(true); return; }
+      setTimeout(() => void play({ room: room.room_id, free: room.unlocked || PAYWALL_OFF, opening: true }), 50);
     } catch { toast.error(t("Vui lòng đăng nhập để vào phòng", "Please sign in to start a room")); }
   }
 

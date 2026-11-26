@@ -1,3 +1,4 @@
+import { PAYWALL_OFF } from "./test-mode";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { IMAGE_OPENER_INSTRUCTION, SYSTEM_PROMPT } from "./rizz.prompt";
@@ -179,7 +180,7 @@ export const generateRizz = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
 
     const { data: profile } = await supabase.from("profiles").select("subscription_status").eq("id", userId).maybeSingle();
-    if ((profile?.subscription_status ?? "free") !== "pro") {
+    if (!PAYWALL_OFF && (profile?.subscription_status ?? "free") !== "pro") {
       const since = new Date();
       since.setHours(0, 0, 0, 0);
       const { count } = await supabase

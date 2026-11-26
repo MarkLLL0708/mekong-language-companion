@@ -1,3 +1,4 @@
+import { PAYWALL_OFF } from "./test-mode";
 import { scenarioById } from "./chat-extras";
 import { firstSecondHint, listenModePrompt } from "./shendeng";
 import { createServerFn } from "@tanstack/react-start";
@@ -379,7 +380,7 @@ export const companionReply = createServerFn({ method: "POST" })
       .maybeSingle());
 
     if (!welcomeBack) {
-      if ((profile.subscription_status ?? "free") !== "pro") {
+      if (!PAYWALL_OFF && (profile.subscription_status ?? "free") !== "pro") {
         const since = new Date();
         since.setHours(0, 0, 0, 0);
         // Counted from the tamper-proof usage log (users cannot delete rows to reset it).

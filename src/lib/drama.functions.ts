@@ -1,3 +1,4 @@
+import { PAYWALL_OFF } from "./test-mode";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -82,6 +83,7 @@ export const dramaTurn = createServerFn({ method: "POST" })
     const interactive = Boolean(data.userMove || data.chaos || data.finale || data.crashNow);
     const { data: gate } = await context.supabase.rpc("drama_room_turn", { _room_id: data.room_id, _user_move: interactive });
     const g = (gate ?? { allowed: false, reason: "not_found" }) as { allowed: boolean; reason?: string; remaining?: number };
+    if (PAYWALL_OFF) { g.allowed = true; g.remaining = 99; }
     if (!g.allowed) return { lines: [], blocked: (g.reason as "limit") ?? "not_found" };
     const remaining = Math.min(g.remaining ?? FREE_LINE_LIMIT, 5);
 

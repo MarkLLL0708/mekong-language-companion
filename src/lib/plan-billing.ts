@@ -1,3 +1,4 @@
+import { PAYWALL_OFF } from "./test-mode";
 // Pure plan/minute billing rules (no I/O) so they can be unit-tested.
 import { VIDEO_CALL_FREE_MINUTES_PER_MONTH, VIDEO_CREDIT_COST_PER_MINUTE, VND_PER_CREDIT } from "./tangpt-config";
 
@@ -19,6 +20,7 @@ export type PlanProfile = {
 
 /** Active tier at `now`; expired passes fall back to free even before the daily job runs. */
 export function effectiveTier(profile: PlanProfile | null | undefined, now: Date = new Date()): PlanTier {
+  if (PAYWALL_OFF) return "intimate_pass";
   const tier = profile?.plan_tier;
   if ((tier === "video_pass" || tier === "intimate_pass") && profile?.plan_expires_at && new Date(profile.plan_expires_at) > now) return tier;
   if (profile?.subscription_status === "pro") return "intimate_pass"; // legacy manual activation
