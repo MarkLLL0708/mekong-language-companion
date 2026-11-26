@@ -1,5 +1,6 @@
+import { hasAdmission, storyFacts } from "./drama-story";
 /** Story beats are grounded in the selected conflict and the messages just shown. */
-export type NarrSeat = "me" | "them" | "watch";
+export type NarrSeat = "me" | "watch";
 export type NarrLang = "vi" | "en";
 export type NarrLine = { speaker: string; text?: string; lying?: boolean; evidence?: { kind: string } | undefined };
 export type Narration = { title: string; text: string; nudge: string };
@@ -7,16 +8,6 @@ type Pair = readonly [string, string];
 
 // The unresolved contradiction, not a recap of the entire scenario.
 const STAKES: Record<string, Pair> = {
-  birthday: ["Bạn chờ ở bàn sinh nhật; lời ‘kẹt ở công ty’ vẫn chưa giải thích được bữa tối bên ngoài.", "You waited at your birthday table; being ‘stuck at work’ still doesn't explain the dinner out."],
-  cousin: ["Gọi là ‘em họ’ không giải thích được lời nhắn nhớ nhung ấy.", "Calling them a cousin doesn't explain that intimate message."],
-  "grab-driver": ["Lời giải thích ‘giao đồ ăn’ không khớp với chuyến xe đến khách sạn.", "The food-delivery excuse doesn't fit the ride to a hotel."],
-  lipstick: ["Cái ôm của mẹ không giải thích được món quà son và nước hoa.", "A goodbye hug from mom doesn't explain the lipstick-and-perfume gift."],
-  overtime: ["Lời ‘tăng ca’ đang đối mặt với định vị ở quán bia.", "The overtime excuse is up against a location at a bar."],
-  "dating-app": ["Lời ‘xóa app rồi’ không giải thích được hồ sơ vẫn tìm người yêu.", "The ‘deleted the app’ excuse doesn't explain a profile still looking for love."],
-  ex: ["Trả chìa khóa đâu cần ngồi uống cà phê lâu đến vậy.", "Returning keys doesn't explain lingering over coffee with an ex."],
-  "close-friends": ["Điều cần trả lời là vì sao story đó bị giấu riêng khỏi bạn.", "The question is why that story was hidden specifically from you."],
-  flight: ["Chuyến thăm bà không giải thích được vé đôi và phòng khách sạn.", "Visiting grandma doesn't explain the paired tickets and hotel room."],
-  money: ["Tiền sửa xe của bạn lại trùng với món quà cho người khác.", "Your repair money matches a gift bought for someone else."],
   "double-dinner": ["Bữa tối công việc bạn kể không khớp với bàn hẹn hò dưới ánh nến.", "Your client-dinner story doesn't fit a candlelit date."],
   asleep: ["Lời chúc ngủ ngon của bạn không khớp với story đi chơi khuya.", "Your goodnight message doesn't fit the late-night story."],
   "wrong-name": ["Cái tên bạn gọi trong ghi âm vẫn chưa được giải thích.", "The other name in your voice note still needs explaining."],
@@ -53,20 +44,19 @@ export function reactionFor(line: NarrLine): Reaction {
 function stakes(id: string | undefined, seat: NarrSeat, en: boolean): string {
   const known = id ? STAKES[id] : undefined;
   if (known) return known[en ? 1 : 0];
-  return en ? (seat === "me" ? "They need your explanation before deciding whether to stay." : seat === "them" ? "You still need an honest explanation before deciding whether to trust them." : "Their friendship hangs on an explanation neither has accepted.")
-    : (seat === "me" ? "Họ cần bạn giải thích trước khi quyết định ở lại." : seat === "them" ? "Bạn cần lời giải thích thật trước khi quyết định tin hay không." : "Tình bạn đang chờ một lời giải thích mà cả hai chưa chấp nhận.");
+  return en ? (seat === "me" ? "They need your explanation before deciding whether to stay." : "Their friendship hangs on an explanation neither has accepted.")
+    : (seat === "me" ? "Họ cần bạn giải thích trước khi quyết định ở lại." : "Tình bạn đang chờ một lời giải thích mà cả hai chưa chấp nhận.");
 }
 
 export function openingNarration(seat: NarrSeat, accused: string, cast: string[], lang: NarrLang, scenarioId?: string): Narration {
   const en = lang === "en";
   const who = cast.join(" & ");
-  const text = en
-    ? seat === "them" ? `${accused}'s excuse arrives before an apology. ${stakes(scenarioId, seat, en)}` : seat === "me" ? `${who} stop arguing with each other and turn to you. ${stakes(scenarioId, seat, en)}` : `${who} pull you into their argument. ${stakes(scenarioId, seat, en)}`
-    : seat === "them" ? `${accused} gửi lời bào chữa trước cả lời xin lỗi. ${stakes(scenarioId, seat, en)}` : seat === "me" ? `${who} ngừng cãi nhau, quay sang chất vấn bạn. ${stakes(scenarioId, seat, en)}` : `${who} kéo bạn vào cuộc cãi vã. ${stakes(scenarioId, seat, en)}`;
-  return { title: en ? seat === "them" ? "Chapter 1 · The excuse" : seat === "me" ? "Chapter 1 · Caught" : "Chapter 1 · Taking sides" : seat === "them" ? "Chương 1 · Lời bào chữa" : "Chương 1 · Bị bắt bài", text, nudge: en ? seat === "me" ? "What will you tell them?" : "Ask what doesn't add up." : seat === "me" ? "Bạn sẽ giải thích thế nào?" : "Hỏi điều không khớp." };
+  const facts = storyFacts(seat, scenarioId ?? "", cast, lang);
+  const text = facts || (en ? `${who} turn to you. ${stakes(scenarioId, seat, en)}` : `${who} quay sang bạn. ${stakes(scenarioId, seat, en)}`);
+  return { title: en ? seat === "me" ? "Chapter 1 · Caught" : "Chapter 1 · Taking sides" : seat === "me" ? "Chương 1 · Bị bắt bài" : "Chương 1 · Chọn phe", text, nudge: en ? seat === "me" ? "What will you tell them?" : "Ask what doesn't add up." : seat === "me" ? "Bạn sẽ giải thích thế nào?" : "Hỏi điều không khớp." };
 }
 
-export function beatNarration(o: { seat: NarrSeat; lines: NarrLine[]; round: number; heat: number; lang: NarrLang; seed: number; scenarioId?: string; accused?: string }): Narration | null {
+export function beatNarration(o: { seat: NarrSeat; lines: NarrLine[]; round: number; heat: number; lang: NarrLang; seed: number; scenarioId?: string; accused?: string; userMove?: string }): Narration | null {
   const last = o.lines.at(-1);
   if (!last) return null;
   const en = o.lang === "en";
@@ -87,20 +77,23 @@ export function beatNarration(o: { seat: NarrSeat; lines: NarrLine[]; round: num
   };
   const evidence = proof?.evidence ? proofNames[proof.evidence.kind] : undefined;
   const scene = scenes[reaction][en ? 1 : 0];
-  // Opening establishes the conflict. Later beats follow the actual exchange instead of retelling it.
-  const excerpt = (focus.text ?? "").replace(/\[[^\]]*\]|[“”"]/g, "").trim().split(/\s+/).slice(0, 9).join(" ").replace(/[.!?…]+$/, "");
-  const consequence = o.round === 0 ? stakes(o.scenarioId, o.seat, en)
-    : evidence && excerpt ? (en ? reaction === "pleading"
-      ? `The ${evidence[1]} remains beside “${excerpt}…”; you can accept the apology without accepting the excuse.`
-      : `The ${evidence[1]} puts “${excerpt}…” under scrutiny; ${o.seat === "me" ? "they want your explanation" : o.seat === "watch" ? "you can question either side" : "you can press for the missing detail"}.`
-      : reaction === "pleading" ? `${evidence[0]} vẫn nằm cạnh “${excerpt}…”; bạn có thể nhận lời xin lỗi mà không tin lời bào chữa.` : `${evidence[0]} khiến “${excerpt}…” bị nghi ngờ; ${o.seat === "me" ? "họ cần bạn giải thích" : o.seat === "watch" ? "bạn có thể hỏi cả hai" : "bạn có thể hỏi thẳng chi tiết còn thiếu"}.`)
-    : reaction === "pleading" && excerpt ? (en ? o.seat === "me" ? `“${excerpt}…” asks you to repair the trust you broke, not invent another alibi.` : o.seat === "watch" ? `“${excerpt}…” asks for reconciliation; you can still demand an honest explanation.` : `“${excerpt}…” asks you for another chance; you don't have to grant it before hearing the truth.` : o.seat === "me" ? `“${excerpt}…” đòi bạn hàn gắn lòng tin, không phải bịa thêm lời bào chữa.` : `“${excerpt}…” xin thêm một cơ hội; bạn vẫn có quyền đòi sự thật trước.`)
-    : excerpt ? (en ? `“${excerpt}…” is the claim ${o.seat === "me" ? "you must answer before they believe you" : o.seat === "them" ? `${o.accused || n} must explain before you can trust them` : "you can challenge before choosing a side"}.` : `“${excerpt}…” là điều ${o.seat === "me" ? "bạn phải trả lời trước khi họ tin bạn" : o.seat === "them" ? `${o.accused || n} phải giải thích trước khi bạn tin lại` : "bạn có thể hỏi lại trước khi chọn phe"}.`)
-    : stakes(o.scenarioId, o.seat, en);
-  const nudge = en
-    ? o.seat === "me" ? "Explain the mismatch—or own it." : o.seat === "watch" ? "Ask whose explanation fits." : reaction === "pleading" ? "Is that apology enough for you?" : "Ask them to explain the mismatch."
-    : o.seat === "me" ? "Giải thích chỗ không khớp—hoặc nhận lỗi." : o.seat === "watch" ? "Hỏi lời giải thích của ai khớp." : reaction === "pleading" ? "Lời xin lỗi đó đã đủ với bạn chưa?" : "Bảo họ giải thích chỗ không khớp.";
-  return { title: en ? `Chapter ${Math.min(8, o.round + 1)}` : `Chương ${Math.min(8, o.round + 1)}`, text: `${scene} ${consequence}`, nudge };
+  // Keep responsibility fixed: emotion is inferred from the exchange, not a new accusation.
+  const consequence = en
+    ? o.seat === "me"
+      ? reaction === "tears" ? "The lie has hurt more than the date; they are waiting for you to own it."
+        : reaction === "anger" ? "The argument between them does not erase your lie. Your answer could calm it—or split them further."
+        : evidence ? `The ${evidence[1]} backs the confrontation. They need your explanation, not another accusation.`
+        : "Neither has accepted your explanation. What you say next may decide whether they stay."
+      : "Their accounts still clash. You can question either of them before taking a side."
+    : o.seat === "me"
+      ? reaction === "tears" ? "Lời nói dối còn đau hơn cuộc hẹn; họ đang chờ bạn nhận lỗi."
+        : reaction === "anger" ? "Họ cãi nhau không xóa được lời nói dối của bạn. Câu trả lời có thể làm dịu hoặc chia rẽ họ."
+        : evidence ? `${evidence[0]} củng cố lời chất vấn. Họ cần bạn giải thích, không phải tố thêm ai.`
+        : "Cả hai chưa tin lời giải thích. Câu trả lời tiếp theo có thể quyết định họ ở lại hay rời đi."
+      : "Lời kể của họ vẫn mâu thuẫn. Bạn có thể hỏi cả hai trước khi chọn phe.";
+  const nudge = en ? o.seat === "me" ? "Explain—or own it." : "Whose account fits?" : o.seat === "me" ? "Giải thích—hoặc nhận lỗi." : "Lời kể của ai khớp?";
+  const admitted = o.seat === "me" && hasAdmission(o.userMove ?? "");
+  return { title: en ? `Chapter ${Math.min(8, o.round + 1)}` : `Chương ${Math.min(8, o.round + 1)}`, text: `${scene} ${admitted ? en ? "You've admitted the lie. Now they need to know whether trusting you again would only hurt them twice." : "Bạn đã nhận lời nói dối. Giờ họ cần biết tin bạn lần nữa có khiến họ đau thêm không." : consequence}`, nudge: admitted ? en ? "What will you do to repair this?" : "Bạn sẽ làm gì để sửa sai?" : nudge };
 }
 
 export function suspicionMood(v: number): "calm" | "sweaty" | "busted" {

@@ -22,11 +22,11 @@ export const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 export type Wildcard = { id: string; emoji: string; vi: string; en: string; prompt: string; heat: number };
 export const WILDCARDS: Wildcard[] = [
-  { id: "leak", emoji: "📸", vi: "Ai đó vừa leak story Instagram tối qua…", en: "Someone just leaked last night's Instagram story…", prompt: "Một người ngoài vừa leak story Instagram tối qua, làm lộ ai thật sự ở đâu. Cả nhóm phải phản ứng ngay.", heat: 15 },
-  { id: "pocket", emoji: "📞", vi: "Cuộc gọi nhầm túi! Nghe thấy tiếng cười lạ…", en: "Pocket call! Someone else is laughing in the background…", prompt: "Một nhân vật lỡ bấm gọi nhầm trong túi, nghe được tiếng nhạc quán cà phê và tiếng cười của người khác. Bằng chứng giọng nói (voice).", heat: 18 },
-  { id: "location", emoji: "📍", vi: "Định vị vừa được chia sẻ… sai chỗ rồi!", en: "A live location just got shared… wrong place!", prompt: "Định vị trực tiếp của một nhân vật vừa bị chia sẻ nhầm, cho thấy họ ở chỗ khác với lời khai.", heat: 14 },
-  { id: "ragequit", emoji: "🚪", vi: "Có người vừa rời nhóm trong cơn giận!", en: "Someone just rage-quit the group!", prompt: "Nhân vật bị dồn ép nhất giận dỗi rời nhóm, rồi quay lại ngay hoặc nhắn tiếp đầy cay cú.", heat: 12 },
-  { id: "deleted", emoji: "🗑️", vi: "Ai đó vừa thu hồi tin nhắn… nhưng mọi người đã thấy", en: "Someone unsent a message… but everyone saw it", prompt: "Một nhân vật vừa thu hồi một tin nhắn tự tố cáo mình, nhưng người khác đã kịp đọc và trích lại.", heat: 16 },
+  { id: "leak", emoji: "📸", vi: "Cả hai đang nhìn lại bằng chứng đã ghim.", en: "Both look back at the pinned proof.", prompt: "Re-examine the existing pinned proof in this scenario. A selected avatar notices a contradiction already visible there. No new proof or outside person.", heat: 15 },
+  { id: "pocket", emoji: "🤐", vi: "Một câu hỏi bị bỏ qua lại được nhắc tới.", en: "The unanswered question comes back.", prompt: "A selected avatar returns to a question the user has not answered. If the user already confessed, ask about repairing trust instead. No new recording or event.", heat: 18 },
+  { id: "location", emoji: "👀", vi: "Lời giải thích vừa rồi bị soi kỹ hơn.", en: "The last explanation gets a closer look.", prompt: "Question one specific inconsistency in the latest explanation using only the established scene. Respect any admitted facts. No new location or affair.", heat: 14 },
+  { id: "ragequit", emoji: "💬", vi: "Câu trả lời tiếp theo có thể thay đổi tất cả.", en: "The next answer could change everything.", prompt: "A selected avatar pauses the insults and asks what happens to the relationship now. Nobody leaves or joins. No new scandal.", heat: 12 },
+  { id: "deleted", emoji: "😶", vi: "Không ai muốn là người tin thêm lần nữa.", en: "Neither wants to be the one fooled again.", prompt: "A selected avatar voices a fear grounded in this scenario and the latest reply. Do not invent an unsent message or new incident.", heat: 16 },
 ];
 export function rollWildcard(round: number, used: string[], rand: () => number = Math.random): Wildcard | null {
   if (round < 2) return null;
@@ -36,7 +36,7 @@ export function rollWildcard(round: number, used: string[], rand: () => number =
 }
 
 export type Outcome = { emoji: string; vi: string; en: string };
-export function rankOutcome(seat: "them" | "me" | "watch", userSusp: number, maxRival: number, heat: number): Outcome {
+export function rankOutcome(seat: "me" | "watch", userSusp: number, maxRival: number, heat: number): Outcome {
   if (heat >= 95) return { emoji: "💥", vi: "Vỡ trận toàn tập", en: "Total Meltdown" };
   if (seat === "me") {
     if (userSusp <= 25) return { emoji: "🏆", vi: "Cao thủ thoát hiểm", en: "The Smooth Operator" };

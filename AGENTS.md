@@ -34,3 +34,5 @@ use the editor.
 - Drama friend invites link to the public `/watch/$roomId` page (outside the signed-in `/app` area) so friends join in one tap; narrator captions come from `src/lib/drama-narrator.ts` client-side, so they cost no extra AI calls.
 - Host and spectator Drama feeds share the reading-position hook; following is determined before new content arrives so earlier messages never lose the reader's position.
 - Drama narration uses the selected scenario and current speaker/reply signals, not heat alone, to keep emotional descriptions and stakes connected to the conversation.
+
+- Drama scene facts live in a browser-safe helper shared by the setup, narrator and AI prompt; named roles must stay consistent across all three surfaces.

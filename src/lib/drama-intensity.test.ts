@@ -10,5 +10,5 @@ describe("drama intensity", () => {
   it("no wildcards before round 2", () => expect(rollWildcard(1, [], () => 0)).toBeNull());
   it("wildcards never repeat", () => expect(rollWildcard(3, ["leak", "pocket", "location", "ragequit", "deleted"], () => 0)).toBeNull());
   it("guilty user with low suspicion is a Smooth Operator", () => expect(rankOutcome("me", 20, 0, 60).en).toBe("The Smooth Operator"));
-  it("heat 95+ is a Total Meltdown", () => expect(rankOutcome("them", 50, 80, 96).en).toBe("Total Meltdown"));
+  it("heat 95+ is a Total Meltdown", () => expect(rankOutcome("watch", 50, 80, 96).en).toBe("Total Meltdown"));
 });

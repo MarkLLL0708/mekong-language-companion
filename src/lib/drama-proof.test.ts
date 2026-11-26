@@ -3,7 +3,7 @@ import { SCENARIOS, SCENARIO_PROOF, parseRich } from "./drama";
 
 describe("scenario receipts", () => {
   it("every scenario opens with a pinned piece of proof", () => {
-    for (const s of [...SCENARIOS.me, ...SCENARIOS.them]) expect(SCENARIO_PROOF[s.id], s.id).toBeDefined();
+    for (const s of SCENARIOS.me) expect(SCENARIO_PROOF[s.id], s.id).toBeDefined();
   });
   it("the 3 AM Grab scenario shows a Grab receipt at 03:40", () => {
     expect(SCENARIO_PROOF["grab-receipt"]).toMatchObject({ kind: "grab", time: "03:40" });

@@ -86,3 +86,5 @@
 
 - [x] Realism: life status, proactive check-ins, relationship levels
 - [x] Clarify user location vs character city
+
+- [x] Remove partner-caught Drama mode; share named scenario facts; constrain evidence twists; distinguish the yellow new-message pill. Verified Linh/Vy bar confrontation and confession, scroll preservation and jump-to-latest at 503×563; full scenario catalog covered by role tests, not every AI conversation.

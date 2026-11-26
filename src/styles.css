@@ -1314,4 +1314,6 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 .drama-invite-pill{min-height:36px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.8rem;background:var(--primary);color:var(--primary-foreground);white-space:nowrap}
 .drama-invite-pill svg{width:15px;height:15px}.drama-invite-pill em{font-style:normal;display:inline-flex;align-items:center;gap:2px}
 .drama-jump{z-index:30}
-.drama-jump>button{bottom:14px;box-shadow:0 6px 20px oklch(0 0 0/.4);animation:drama-in .3s}
+:root{--drama-unread:oklch(0.86 0.17 88);--drama-unread-foreground:oklch(0.2 0.025 75);--drama-unread-shadow:0 6px 22px color-mix(in oklab,var(--drama-unread) 25%,transparent)}
+.drama-jump>button{bottom:14px;background:var(--drama-unread);color:var(--drama-unread-foreground);border-color:var(--drama-unread);font-weight:800;box-shadow:var(--drama-unread-shadow);animation:drama-in .3s}
+.drama-jump>button:hover{background:color-mix(in oklab,var(--drama-unread) 88%,var(--foreground));color:var(--drama-unread-foreground)}

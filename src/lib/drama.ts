@@ -128,9 +128,9 @@ export function parseRich(line: DramaLine): RichLine {
 export function shouldPoll(round: number, polled: boolean) { return !polled && round >= 3; }
 
 // ---- Hot Seat structure: the user is always the main character ----
-/** "them" = the user's partner got caught; "me" = the user got caught two-timing/lying. */
+/** "me" = the user got caught two-timing/lying. */
 /** "watch" = bystander: companions fight each other and drag the user in as the mutual friend. */
-export type HotSeat = "them" | "me" | "watch";
+export type HotSeat = "me" | "watch";
 export type DatingPref = "female" | "male";
 export type Scenario = { id: string; emoji: string; title: [string, string]; setup: [string, string] };
 
@@ -155,18 +155,6 @@ export const SCENARIOS: Record<HotSeat, Scenario[]> = {
     { id: "secret-group", emoji: "🤫", title: ["Nhóm chat bí mật thiếu một người", "The secret group chat"], setup: ["Một người phát hiện có nhóm chat bí mật không có mình, và người tạo nhóm đang ngồi ngay đây.", "One of them discovered a secret group chat without them — and the person who made it is right here."] },
     { id: "birthday-snub", emoji: "🎉", title: ["Không được mời sinh nhật", "Left off the birthday list"], setup: ["Một người tổ chức sinh nhật hoành tráng mà không mời người kia, rồi đăng story tag cả nhóm, trừ đúng một người.", "One threw a huge birthday party without inviting the other, then posted a story tagging everyone — except them."] },
   ],
-  them: [
-    { id: "birthday", emoji: "🎂", title: ["Quên sinh nhật bạn", "Forgot your birthday"], setup: ["Người yêu bỏ lỡ bữa tối sinh nhật bạn và nói điện thoại hết pin, kẹt ở công ty tới nửa đêm.", "Your partner missed your birthday dinner and claims their phone died and they were stuck at work until midnight."] },
-    { id: "cousin", emoji: "👪", title: ["“Chỉ là em họ thôi”", "“Just my cousin”"], setup: ["Bạn thấy tin nhắn tình cảm lúc 3 giờ sáng. Người yêu nói đó chỉ là em họ ở Huế.", "You saw a romantic 3 AM text. Your partner says it's just a cousin from Hue."] },
-    { id: "grab-driver", emoji: "🛵", title: ["Thông báo từ “Tài xế Grab”", "The “Grab Driver” text"], setup: ["Một liên hệ tên “Tài xế Grab” nhắn tim lên màn hình khóa. Người yêu nói chỉ là shipper giao phở.", "A contact saved as “Grab Driver” sent a heart to their lock screen. Your partner says it was just the phở delivery."] },
-    { id: "lipstick", emoji: "💄", title: ["Vết son trên cổ áo", "Lipstick on the collar"], setup: ["Có vết son và mùi nước hoa lạ trên áo. Người yêu nói là mẹ ôm tạm biệt.", "There's lipstick and a strange perfume on their shirt. Your partner says their mom hugged them goodbye."] },
-    { id: "overtime", emoji: "💼", title: ["“Tăng ca ở công ty”", "“Working overtime”"], setup: ["Người yêu nói bị sếp dí làm báo cáo cả đêm, không thể nghe máy.", "Your partner says the boss dumped a report on them and they couldn't pick up all night."] },
-    { id: "dating-app", emoji: "📲", title: ["Vẫn còn trên app hẹn hò", "Still on the dating app"], setup: ["Bạn bè thấy hồ sơ hẹn hò của người yêu bạn. Họ nói đã xóa app từ lâu, chắc lỗi.", "A friend found your partner's dating profile. They say they deleted the app ages ago, must be a bug."] },
-    { id: "ex", emoji: "💔", title: ["Gặp lại người yêu cũ", "The secret ex hangout"], setup: ["Người yêu bị thấy đi với người cũ. Họ nói chỉ tình cờ gặp 5 phút để trả chìa khóa.", "Your partner was seen with their ex. They say it was a 5-minute run-in to return old keys."] },
-    { id: "close-friends", emoji: "📸", title: ["Story Close Friends giấu bạn", "The hidden Close Friends story"], setup: ["Người yêu đăng story Close Friends mà không cho bạn xem. Họ nói không biết tính năng đó hoạt động sao.", "Your partner posted a Close Friends story hidden from you. They say they don't even know how that feature works."] },
-    { id: "flight", emoji: "🎫", title: ["Vé máy bay bí ẩn", "The mystery flight ticket"], setup: ["Người yêu đi Đà Lạt cuối tuần, nói là về thăm bà ngoại bệnh.", "Your partner flew to Da Lat for the weekend, saying they were visiting a sick grandma."] },
-    { id: "money", emoji: "💸", title: ["Mượn tiền “khẩn cấp”", "The “emergency” loan"], setup: ["Người yêu mượn tiền bạn vì xe hư máy. Hôm sau có người thấy họ mua túi hiệu tặng ai đó.", "Your partner borrowed money from you because their motorbike broke. The next day someone saw them buying a designer bag for someone."] },
-  ],
 };
 
 /** The physical receipt each scenario opens with, pinned to the top of the chat. */
@@ -183,31 +171,17 @@ export const SCENARIO_PROOF: Record<string, ScenarioProof> = {
   "grab-receipt": { kind: "grab", time: "03:40", venue: "Chung cư Sunrise City · Quận 7", caption: ["Thả ở Sunrise City, Q7", "Dropped at Sunrise City, D7"], items: [{ name: ["GrabBike Premium", "GrabBike Premium"], price: 86000 }] },
   "same-cafe": { kind: "bill", time: "15:32", venue: "The Workshop Coffee · Quận 1", caption: ["Hai hóa đơn, cùng một bàn", "Two bills, same table"], items: [{ name: ["Bạc xỉu (14:02)", "Bac xiu (2:02 PM)"], price: 65000 }, { name: ["Matcha latte (14:02)", "Matcha latte (2:02 PM)"], price: 75000 }, { name: ["Bạc xỉu (15:31)", "Bac xiu (3:31 PM)"], price: 65000 }, { name: ["Trà đào (15:31)", "Peach tea (3:31 PM)"], price: 70000 }] },
   "burner": { kind: "story", time: "00:45", caption: ["@x_nobody_x: “xinh quá, rảnh không? 😏”", "@x_nobody_x: “gorgeous, free tonight? 😏”"] },
-  "birthday": { kind: "bank", time: "21:36", venue: "PIZZA 4P'S BEN THANH", caption: ["Quẹt thẻ lúc “đang kẹt ở công ty”", "Card charged while “stuck at work”"], items: [{ name: ["Bữa tối 2 người", "Dinner for two"], price: 1240000 }] },
-  "cousin": { kind: "voice", time: "03:02", caption: ["Bé ơi ngủ chưa, nhớ bé quá…", "Babe, still up? I miss you so much…"] },
-  "grab-driver": { kind: "grab", time: "22:18", venue: "Khách sạn Liberty · Quận 1", caption: ["Đặt xe đi khách sạn, 2 hành khách", "Ride to a hotel, 2 passengers"], items: [{ name: ["GrabCar 4 chỗ", "GrabCar 4-seat"], price: 124000 }] },
-  "lipstick": { kind: "bank", time: "17:20", venue: "SEPHORA VINCOM", caption: ["Son Dior 999 + nước hoa — không phải cho bạn", "Dior 999 lipstick + perfume — not for you"], items: [{ name: ["Dior Rouge 999", "Dior Rouge 999"], price: 1150000 }, { name: ["Nước hoa Miss Dior", "Miss Dior perfume"], price: 3400000 }] },
-  "overtime": { kind: "location", time: "23:50", caption: ["Bia Craft Thảo Điền — không phải công ty", "Craft beer bar, Thao Dien — not the office"] },
-  "dating-app": { kind: "story", time: "20:10", caption: ["Hồ sơ hẹn hò: “Độc thân, tìm người nghiêm túc” — hoạt động 5 phút trước", "Dating profile: “Single, looking for something real” — active 5 min ago"] },
-  "ex": { kind: "bill", time: "16:47", venue: "Cộng Cà Phê · Quận 1", caption: ["“5 phút” mà ngồi 2 tiếng", "“5 minutes” but they sat 2 hours"], items: [{ name: ["Cốt dừa cà phê × 2", "Coconut coffee × 2"], price: 118000 }, { name: ["Bánh tiramisu chia đôi", "Shared tiramisu"], price: 59000 }, { name: ["Gọi thêm lúc 16:40", "Re-order at 4:40 PM"], price: 59000 }] },
-  "close-friends": { kind: "story", time: "22:05", caption: ["Hai bàn tay nắm nhau dưới ánh nến 🕯️", "Two hands held under candlelight 🕯️"] },
-  "flight": { kind: "bank", time: "05:40", venue: "BAMBOO AIRWAYS", caption: ["2 vé SGN → DLI + 1 phòng khách sạn đôi", "2 tickets SGN → DLI + a double hotel room"], items: [{ name: ["Vé máy bay × 2", "Flight × 2"], price: 2980000 }, { name: ["Phòng đôi Ana Mandara", "Double room, Ana Mandara"], price: 4200000 }] },
-  "money": { kind: "bank", time: "14:12", venue: "CHARLES & KEITH", caption: ["Túi xách tặng ai đó, đúng số tiền bạn cho mượn", "A gift bag — the exact amount you lent"], items: [{ name: ["Túi xách da", "Leather handbag"], price: 2500000 }] },
+
 };
 
 /** Characters the user can date in this room. */
 export function castPool<T extends { gender: string }>(people: T[], pref: DatingPref) {
   return people.filter((p) => p.gender === pref);
 }
-/** "them": 1 accused partner (+1 optional rival). "me": 2–3 lovers who found out about each other. */
-export function castLimits(seat: HotSeat) { return seat === "me" || seat === "watch" ? { min: 2, max: 2 } : { min: 1, max: 2 }; }
+/** Both modes use exactly the two selected characters. */
+export function castLimits(_seat: HotSeat) { return { min: 2, max: 2 }; }
 
 export const SEAT_ENDINGS: Record<HotSeat, { id: string; emoji: string; vi: string; en: string }[]> = {
-  them: [
-    { id: "dump", emoji: "💔", vi: "Dọn đồ đi. Chia tay.", en: "Pack your bags. We're done." },
-    { id: "forgive", emoji: "😈", vi: "Tha, nhưng nộp điện thoại + bao 1 bữa 5 sao", en: "Forgiven — but I get your phone and a 5-star dinner" },
-    { id: "space", emoji: "🚪", vi: "Mình cần khoảng cách. Đừng nhắn nữa.", en: "I need space. Stop messaging me." },
-  ],
   watch: [
     { id: "sideA", emoji: "🤝", vi: "Mình đứng về phe người bị oan", en: "I'm siding with whoever got wronged" },
     { id: "makeup", emoji: "🫂", vi: "Ôm nhau làm hòa đi, cả hai", en: "Hug it out, both of you" },
@@ -222,13 +196,6 @@ export const SEAT_ENDINGS: Record<HotSeat, { id: string; emoji: string; vi: stri
 
 /** Quick replies for the user, mapped to existing action weights so heat logic stays the same. */
 export const SEAT_MOVES: Record<HotSeat, { id: ActionId; emoji: string; vi: string; en: string }[]> = {
-  them: [
-    { id: "explain", emoji: "😤", vi: "Thôi xạo đi. Thật ra ở đâu?", en: "Cut the nonsense. Where were you really?" },
-    { id: "receipts", emoji: "📱", vi: "Đưa điện thoại đây", en: "Hand me your phone" },
-    { id: "redflag", emoji: "🚩", vi: "Nhìn nhịp tim của anh/em kìa", en: "Look at your heart rate right now" },
-    { id: "side", emoji: "🫣", vi: "Người đó là ai?", en: "Who is that person?" },
-    { id: "twist", emoji: "🌀", vi: "Mình biết hết rồi đó", en: "I already know everything" },
-  ],
   watch: [
     { id: "explain", emoji: "🍿", vi: "Khoan, kể lại từ đầu coi", en: "Wait, start from the beginning" },
     { id: "receipts", emoji: "📱", vi: "Có bằng chứng không? Gửi đây", en: "Got proof? Send it" },
