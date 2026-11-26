@@ -1217,3 +1217,20 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 .proof-alert .proof-bill-note{font-family:inherit}
 .drama-pinned{margin-top:4px}
 @media (prefers-reduced-motion:reduce){.proof,.proof:hover{transition:none;transform:none}}
+
+/* Impeccable pass: legibility, contrast, nav clearance, de-nesting */
+:root{--muted-foreground:oklch(0.78 0.015 285)}
+.app-shell{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+@media(min-width:1024px){.app-shell{padding-bottom:40px}}
+.msg small,.chat-header small,.app-top small,.chat-list time,.tag,.ai-chip,.read-signal,.bottom-nav a,.bottom-nav button,.plan-card,.sample-note,.lang-toggle,.lang-toggle button,.ai-bubble small,.phone-top small,.region-card small{}
+.tag,.ai-chip,.read-signal{font-size:.75rem!important}
+.msg small,.chat-header small,.app-top small,.chat-list time{font-size:.75rem!important}
+.bottom-nav a,.bottom-nav button{font-size:.75rem!important;font-weight:600}
+.chat-list p,.page-title p,.read-box p,.tip-box p,.empty-state p,.confirm-sheet p{font-size:.875rem}
+.chip-scroll{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}
+.chip:focus-visible,.tag:focus-visible,.bottom-nav a:focus-visible,.segmented button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.filter-block{border:0;background:transparent;padding:4px 0}
+.phone-glow{opacity:.45;filter:blur(110px)}
+.drama-lobby{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+.drama-steps li{background:transparent;border:0;border-top:2px solid color-mix(in oklab,var(--primary) 40%,var(--border));border-radius:0;font-size:.82rem}
+.drama-lobby h2 small{font-size:.8rem}

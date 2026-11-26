@@ -77,7 +77,7 @@ export function CreditsPage() {
           <p className="text-3xl font-extrabold">{vnd(pack.price_vnd)}<span className="text-base font-medium text-muted-foreground"> / {pack.duration_days} {t("ngày", "days")}</span></p>
           <p className="-mt-3 text-sm text-muted-foreground">{t(`Chỉ ~${vnd(pricePerDay(pack.price_vnd, pack.duration_days))}/ngày — chưa tới một ly cà phê`, `Only ~${vnd(pricePerDay(pack.price_vnd, pack.duration_days))}/day — less than a coffee`)}</p>
           <ul className="flex-1 space-y-2">{bullets.map((b) => <li key={b} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{b}</li>)}</ul>
-          <Button disabled={busy} variant={pack.recommended ? "gradient" : "outline"} size="lg" onClick={() => void choose(pack)}>{t("Chọn gói này", "Choose this pass")}</Button>
+          <Button disabled={busy} variant="gradient" size="lg" onClick={() => void choose(pack)}>{t("Chọn gói này", "Choose this pass")}</Button>
         </article>;
       })}
     </div>
