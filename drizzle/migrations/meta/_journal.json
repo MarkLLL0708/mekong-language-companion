@@ -50,6 +50,20 @@
       "when": 1795604856873,
       "tag": "0006_drama_rooms_paywall",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795687305996,
+      "tag": "0007_restrict_credit_pack_reads_to_registered_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795687469592,
+      "tag": "0008_preserve_registered_credit_catalog_sessions",
+      "breakpoints": true
     }
   ]
 }
