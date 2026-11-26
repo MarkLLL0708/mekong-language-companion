@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PANIC_SECONDS, needsPanic, rankOutcome, rollWildcard, suspicionAfter, userSuspicionAfter, type Outcome } from "@/lib/drama-intensity";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Copy, Crown, Eye, Flame, UserPlus, HeartPulse, Lock, Play, Share2, Send, Sparkles, Trophy, X } from "lucide-react";
+import { Copy, Crown, Eye, Flame, UserPlus, Lock, Play, Share2, Send, Sparkles, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
@@ -100,8 +100,14 @@ export function ProofCard({ kind, caption, who, locked = false, detail }: { kind
       {items.map((i, k) => <span key={k} className="proof-bill-line"><span>{i.name[li]}</span><span>{vnd(i.price)}</span></span>)}
       <span className="proof-bill-note">{detail ? detail.caption[li] : caption}</span>
     </span>}
-    {kind === "story" && <><span className="proof-ig-top"><span className="proof-ig-ring">{who?.[0] ?? "?"}</span><b>{who ?? "story"}</b><em>{t("Bạn thân", "Close Friends")}</em><small>{time}</small></span>
-      <span className="proof-ig-photo">📸<span>{detail ? detail.caption[li] : caption}</span></span></>}
+    {kind === "story" && <span className="proof-ig">
+      <span className="proof-ig-bars" aria-hidden><i /><i /><i /></span>
+      <span className="proof-ig-top"><span className="proof-ig-ring">{who?.[0] ?? "?"}</span><b>{(who ?? "story").toLowerCase().replace(/\s+/g, "")}</b><small>{time}</small><em>★ {t("Bạn thân", "Close Friends")}</em></span>
+      <span className="proof-ig-photo"><span className="proof-ig-emoji" aria-hidden>🥂🌃</span>
+        {venue && <span className="proof-ig-sticker">📍 {venue}</span>}
+        <span className="proof-ig-caption">{detail ? detail.caption[li] : caption}</span></span>
+      <span className="proof-ig-reply"><span>{t("Gửi tin nhắn…", "Send message…")}</span>♡ ➤</span>
+    </span>}
     {kind === "voice" && <><span className="proof-call-top">🎙️ {t("Ghi âm bị lộ", "Leaked voice note")} <small>{time} · 00:38</small></span>
       <span className="proof-wave" aria-hidden>{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ height: `${20 + ((i * 37) % 70)}%` }} />)}</span>
       <span className="proof-quote">“{detail ? detail.caption[li] : caption}”</span></>}
@@ -468,7 +474,7 @@ export function DramaRoom() {
         : <div key={l.id} className={`drama-msg ${l.me ? "me" : ""}`}>
           {!l.me && <Face p={byName.get(l.speaker)} size={38} />}
           <div>
-            <strong>{l.speaker}{!l.me && l.bpm ? <span className={`drama-bpm ${l.lying ? "lying" : l.bpm >= 115 ? "nervous" : ""}`} title={t("Nhịp tim", "Heart rate")} aria-label={l.lying ? t("Tim đập loạn", "Heart racing") : t("Nhịp tim", "Heart rate")}><HeartPulse aria-hidden /></span> : null}</strong>
+            <strong>{l.speaker}</strong>
             {l.lying && <span className="drama-stamp">{t("XẠO!", "LYING!")}</span>}
             <p>{l.text}</p>
             {l.evidence && <ProofCard kind={l.evidence.kind} caption={l.evidence.caption} who={l.speaker} locked={!star} />}
@@ -491,9 +497,9 @@ export function DramaRoom() {
         onPublish={async (headline, quote) => { const r = await publish({ data: { room_id: roomId, headline, quote, ending, heat } }); if (r.ok) { setPublished(true); toast.success(t("Đã đăng lên Bảng Bóc Phốt", "Posted to the Hall of Fame")); } }}
         onAgain={() => { setPhase("lobby"); setTab("hall"); }} /></>
       : <footer className="drama-foot">
-        {panicAt !== null && star && <div className={`drama-panic ${panicLeft <= 10 ? "urgent" : ""}`} role="timer" aria-live="off">
-          <span aria-label={t("Trả lời ngay trước khi dây cháy hết", "Answer before the fuse burns out")}>{panicLeft > PANIC_SECONDS - 10 ? "😇" : panicLeft > 10 ? "😰" : "🤥"} {t("Trả lời ngay!", "Answer now!")} <b aria-hidden>🧨</b></span>
-          <i style={{ width: `${(panicLeft / PANIC_SECONDS) * 100}%` }} />
+        {panicAt !== null && star && <div className={`drama-panic-pop ${panicLeft <= 10 ? "urgent" : ""}`} role="timer" aria-live="off" aria-label={t("Trả lời ngay trước khi dây cháy hết", "Answer before the fuse burns out")}
+          style={{ ["--fuse" as string]: `${(panicLeft / PANIC_SECONDS) * 360}deg` }}>
+          <span aria-hidden>{panicLeft > PANIC_SECONDS - 10 ? "😇" : panicLeft > 10 ? "😰" : "🤥"}</span><b aria-hidden>🧨</b>
         </div>}
         <button type="button" className="drama-invite" onClick={() => void invite()} disabled={!inviteUrl}>
           <UserPlus aria-hidden /><span><b>{t("Mời bạn bè vào hóng", "Invite friends to watch")}</b><small>{t("Bấm để copy link · bạn bè bấm là vào ngay", "Tap to copy link · friends join in one tap")}</small></span>

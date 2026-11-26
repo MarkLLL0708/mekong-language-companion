@@ -1287,3 +1287,24 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 .drama-panic i { position:relative; }
 .drama-panic.urgent b { animation: drama-fuse .5s ease-in-out infinite alternate; display:inline-block; }
 @keyframes drama-fuse { to { transform: scale(1.25) rotate(-8deg); } }
+
+/* Floating fuse emoji instead of full-width timer bar */
+.drama-foot{position:relative}
+.drama-panic-pop{position:absolute;right:14px;top:-62px;z-index:5;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:1.6rem;background:conic-gradient(var(--primary) var(--fuse),color-mix(in oklab,var(--muted) 80%,transparent) 0);box-shadow:0 6px 18px oklch(0 0 0/.35);animation:drama-in .3s}
+.drama-panic-pop::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--card)}
+.drama-panic-pop span{position:relative}
+.drama-panic-pop b{position:absolute;right:-6px;bottom:-4px;font-size:1rem}
+.drama-panic-pop.urgent{background:conic-gradient(var(--destructive) var(--fuse),color-mix(in oklab,var(--muted) 80%,transparent) 0);animation:drama-throb .6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.drama-panic-pop.urgent{animation:none}}
+/* Instagram story mockup */
+.proof-ig{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:16px;background:oklch(.16 .01 300);color:oklch(.98 0 0);width:min(260px,100%)}
+.proof-ig-bars{display:flex;gap:3px}.proof-ig-bars i{flex:1;height:3px;border-radius:2px;background:oklch(.98 0 0/.4)}.proof-ig-bars i:first-child{background:oklch(.98 0 0)}
+.proof-ig .proof-ig-top small{margin-left:0;color:oklch(.98 0 0/.65)}
+.proof-ig .proof-ig-top em{margin-left:auto}
+.proof-ig .proof-ig-ring{border:2px solid transparent;background:linear-gradient(oklch(.25 .02 300),oklch(.25 .02 300)) padding-box,linear-gradient(45deg,oklch(.8 .17 80),oklch(.62 .25 20),oklch(.55 .25 330)) border-box;color:oklch(.98 0 0)}
+.proof-ig .proof-ig-photo{position:relative;min-height:260px;align-items:center;justify-content:space-between;padding:16px 12px;text-align:center}
+.proof-ig-emoji{font-size:3.2rem;margin-top:30px}
+.proof-ig-sticker{background:oklch(.99 0 0);color:oklch(.55 .22 20)!important;text-shadow:none!important;padding:5px 10px;border-radius:8px;font-size:.8rem!important;font-weight:800;transform:rotate(-4deg)}
+.proof-ig .proof-ig-caption{font-size:.95rem}
+.proof-ig-reply{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.8rem}
+.proof-ig-reply span{flex:1;border:1px solid oklch(.98 0 0/.4);border-radius:999px;padding:6px 12px;color:oklch(.98 0 0/.7)}

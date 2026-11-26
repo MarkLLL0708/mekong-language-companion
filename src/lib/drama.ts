@@ -129,19 +129,18 @@ export function freeLinesLeft(shown: number) { return Math.max(0, FREE_LINE_LIMI
 /** Read "[bpm=140][lie][grab: caption]" tags the director prepends to a line. */
 export function parseRich(line: DramaLine): RichLine {
   let text = line.text; let bpm = 0; let lying = false; let evidence: RichLine["evidence"];
-  for (;;) {
-    const m = text.match(/^\s*\[([^\]]{1,120})\]\s*/);
-    if (!m) break;
-    const tag = m[1]!.trim();
+  // Strip every [tag] anywhere in the line so no bracket ever leaks into spoken dialogue.
+  text = text.replace(/\[([^\]]{1,400})\]?/g, (_m, raw: string) => {
+    const tag = raw.trim();
     const b = tag.match(/^bpm\s*=\s*(\d{2,3})$/i);
-    const e = tag.match(/^(grab|story|voice|location|bill|bank)\s*:\s*(.+)$/i);
+    const e = tag.match(/^(grab|story|voice|location|bill|bank)\s*:\s*(.+)$/is);
     if (b) bpm = Math.min(190, Math.max(55, Number(b[1])));
     else if (/^(lie|xạo|lying)$/i.test(tag)) lying = true;
-    else if (e) evidence = { kind: e[1]!.toLowerCase() as EvidenceKind, caption: e[2]!.trim().slice(0, 100) };
-    text = text.slice(m[0].length);
-  }
+    else if (e && !evidence) evidence = { kind: e[1]!.toLowerCase() as EvidenceKind, caption: e[2]!.replace(/^["“]|["”]$/g, "").trim().slice(0, 140) };
+    return " ";
+  }).replace(/\s{2,}/g, " ").trim();
   if (!bpm) bpm = lying ? 145 : 78;
-  return { speaker: line.speaker, text: text.trim() || line.text, bpm, lying, evidence };
+  return { speaker: line.speaker, text: text || (evidence ? "👇" : line.text), bpm, lying, evidence };
 }
 
 /** The live crowd poll shows once, after the third round. */

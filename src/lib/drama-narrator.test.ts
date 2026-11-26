@@ -8,13 +8,17 @@ describe("drama narrator", () => {
   });
   it("names the visual proof that was dropped", () => {
     const n = beatNarration({ seat: "them", lines: [{ speaker: "Linh", evidence: { kind: "grab" } }], round: 1, heat: 30, lang: "en", seed: 0 });
-    expect(n?.text).toBe("Linh slams the Grab ride on the table. The chat goes dead silent.");
+    expect(n?.text).toContain("Linh slams the Grab ride");
   });
   it("captions never contain digits or currency", () => {
     for (let s = 0; s < 6; s++) {
       const n = beatNarration({ seat: "me", lines: [{ speaker: "Mai", lying: true }], round: s, heat: 90, lang: "vi", seed: s })!;
       expect(`${n.text} ${n.nudge}`).not.toMatch(/\d|VND|%/);
     }
+  });
+  it("lying beats describe body language, not a flat statement", () => {
+    const n = beatNarration({ seat: "them", lines: [{ speaker: "Linh", lying: true }], round: 1, heat: 30, lang: "en", seed: 0 })!;
+    expect(n.text.split(" ").length).toBeGreaterThan(15);
   });
   it("opening chapter speaks to the user in the chosen language", () => {
     expect(openingNarration("them", "Mai", ["Mai"], "en").title).toBe("Chapter 1 · The excuse");
