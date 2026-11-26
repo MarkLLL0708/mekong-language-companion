@@ -18,6 +18,7 @@ import { useMediaUrl, usePublishedPersonas, type PersonaRow } from "@/lib/tangpt
 import { dramaTurn, listHallOfFame, publishDramaRoom, startDramaRoom, unlockDramaRoom, voteDramaRoom } from "@/lib/drama.functions";
 import { getGiftWallet } from "@/lib/call-gifts.functions";
 import { voiceTts } from "@/lib/voice.functions";
+import { dramaHeadline } from "@/lib/drama-headlines";
 import { useProfile } from "@/lib/tangpt-profile";
 import {
   CHAOS_CARDS, FREE_LINE_LIMIT, REACTIONS, ROOM_UNLOCK_CREDITS, SCENARIOS, SEAT_ENDINGS, SEAT_MOVES,
@@ -475,7 +476,7 @@ export function DramaRoom() {
           <div>{[poll.a, poll.b].map((n) => <button key={n} type="button" onClick={() => setPoll({ ...poll, pick: n })}>{n}</button>)}</div>
           <span className="drama-poll-timer" style={{ animationDuration: `${Math.max(0, poll.until - Date.now())}ms` }} /></>}
     </div>}
-    {phase === "ended" ? <>{outcome && <div className="drama-outcome">{outcome.emoji} {t(outcome.vi, outcome.en)}</div>}<ShareCard t={t} cast={active} faces={cast.map((c) => bySlug.get(c.slug))} ending={ending} heat={heat} lines={lines} topic={topic} published={published}
+    {phase === "ended" ? <>{outcome && <div className="drama-outcome">{outcome.emoji} {t(outcome.vi, outcome.en)}</div>}<ShareCard t={t} cast={active} faces={cast.map((c) => bySlug.get(c.slug))} ending={ending} heat={heat} lines={lines} topic={topic} published={published} seat={seat} scenarioTitle={scenario.title[lang === "en" ? 1 : 0]} lang={lang}
         onPublish={async (headline, quote) => { const r = await publish({ data: { room_id: roomId, headline, quote, ending, heat } }); if (r.ok) { setPublished(true); toast.success(t("Đã đăng lên Bảng Bóc Phốt", "Posted to the Hall of Fame")); } }}
         onAgain={() => { setPhase("lobby"); setTab("hall"); }} /></>
       : <footer className="drama-foot">
@@ -560,10 +561,13 @@ function HallOfFame() {
   </li>)}</ol>;
 }
 
-function ShareCard({ t, cast, faces, ending, heat, lines, topic, published, onPublish, onAgain }: { t: (vi: string, en: string) => string; cast: string[]; faces: (PersonaRow | undefined)[]; ending: string; heat: number; lines: Line[]; topic: string; published: boolean; onPublish: (headline: string, quote: string) => Promise<void>; onAgain: () => void }) {
+function ShareCard({ t, cast, faces, ending, heat, lines, topic, published, onPublish, onAgain, seat, scenarioTitle, lang }: { seat: HotSeat; scenarioTitle: string; lang: "vi" | "en"; t: (vi: string, en: string) => string; cast: string[]; faces: (PersonaRow | undefined)[]; ending: string; heat: number; lines: Line[]; topic: string; published: boolean; onPublish: (headline: string, quote: string) => Promise<void>; onAgain: () => void }) {
   const quote = [...lines].filter((l) => !l.me && !l.system).sort((a, b) => b.text.length - a.text.length)[0];
   const score = redFlagScore(heat, false);
-  const headline = `${cast.join(" vs ")} — ${ending}`;
+  const proofKind = lines.find((l) => l.evidence)?.evidence?.kind;
+  const [seed] = useState(() => Math.floor(Math.random() * 1000));
+  const tab = dramaHeadline({ seat, cast, scenarioTitle, ending, proofKind, seed, lang });
+  const headline = tab.headline;
   const facesRef = useRef<HTMLDivElement>(null);
   async function share() {
     const srcs = Array.from(facesRef.current?.querySelectorAll("img") ?? []).map((i) => i.src);
@@ -589,7 +593,9 @@ function ShareCard({ t, cast, faces, ending, heat, lines, topic, published, onPu
     g.fillText(`${t("SỐ ĐẶC BIỆT", "EXCLUSIVE")} · ${new Date().toLocaleDateString("vi-VN")} · ${t("GIÁ: 1 LY TRÀ SỮA", "PRICE: ONE BUBBLE TEA")}`, W / 2, 226);
     // headline
     g.fillStyle = "#111"; g.textAlign = "left"; g.font = `96px ${sans}`;
-    const yHead = wrap(g, ending.toUpperCase() + "!", 60, 350, 960, 100);
+    g.fillStyle = "#d1121b"; g.font = `bold 40px ${sans}`; g.fillText(tab.kicker, 60, 300);
+    g.fillStyle = "#111"; g.font = `80px ${sans}`;
+    const yHead = wrap(g, headline, 60, 390, 960, 86);
     // photos
     const photoY = yHead + 40, ph = 380;
     const faces = cast.slice(0, 3); const pw = (960 - (faces.length - 1) * 24) / Math.max(faces.length, 1);
@@ -617,7 +623,7 @@ function ShareCard({ t, cast, faces, ending, heat, lines, topic, published, onPu
     // quote + topic
     let y = photoY + ph + 70; g.textAlign = "left";
     if (quote) { g.fillStyle = "#111"; g.font = `italic bold 40px ${serif}`; y = wrap(g, `“${quote.text.slice(0, 140)}”`, 60, y, 960, 50); g.font = `bold 28px ${sans}`; g.fillStyle = "#d1121b"; g.fillText(`— ${quote.speaker.toUpperCase()}`, 60, y + 44); y += 90; }
-    g.fillStyle = "#444"; g.font = `30px ${serif}`; wrap(g, topic.slice(0, 120), 60, y, 960, 38);
+    g.fillStyle = "#444"; g.font = `30px ${serif}`; wrap(g, tab.hook.slice(0, 160), 60, y, 960, 38);
     // footer band
     g.fillStyle = "#111"; g.fillRect(0, H - 150, W, 150);
     g.fillStyle = "#ffd400"; g.font = `64px ${sans}`; g.fillText(`🚩 RED FLAG ${score}/10`, 60, H - 55);
@@ -629,7 +635,7 @@ function ShareCard({ t, cast, faces, ending, heat, lines, topic, published, onPu
   }
   const [shareOpen, setShareOpen] = useState(false);
   const shareUrl = typeof window !== "undefined" ? window.location.origin : "https://tangpt.lovable.app";
-  const shareText = `${headline}${quote ? ` — “${quote.text.slice(0, 120)}”` : ""}`;
+  const shareText = `${tab.caption}${quote ? ` “${quote.text.slice(0, 100)}”` : ""}`;
   async function download() {
     const blob = await share(); if (!blob) return;
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "tan-scandal.png"; a.click();
@@ -650,9 +656,10 @@ function ShareCard({ t, cast, faces, ending, heat, lines, topic, published, onPu
   }
   return <div className="drama-end">
     <div className="drama-card">
-      <span className="drama-card-tag">☕ {t("TIN NÓNG", "BREAKING TEA")}</span>
+      <span className="drama-card-tag">{tab.kicker}</span>
       <div ref={facesRef} className="drama-stack">{faces.slice(0, 3).map((p, i) => <Face key={i} p={p} size={44} />)}</div>
       <h3>{headline}</h3>
+      <p className="drama-card-hook">{tab.hook}</p>
       {quote && <blockquote>“{quote.text}” <cite>— {quote.speaker}</cite></blockquote>}
       <p className="drama-score">🚩 Red flag {score}/10</p>
     </div>

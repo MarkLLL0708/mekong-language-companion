@@ -1321,3 +1321,6 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 
 .drama-share-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
 .drama-share-sheet > button { min-height: 44px; }
+
+.drama-card-hook{font-size:.95rem;line-height:1.45;margin:4px 0 8px;color:var(--foreground);opacity:.9}
+.drama-card h3{font-size:1.4rem;line-height:1.2;text-transform:uppercase;letter-spacing:.01em}
