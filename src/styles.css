@@ -1259,3 +1259,23 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 .drama-watchers { position: absolute; top: -4px; right: -6px; display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--primary); color: var(--primary-foreground); }
 .drama-watchers svg { width: 11px; height: 11px; }
 .drama-head .drama-x { position: relative; }
+
+/* ===== Drama: invite bar, novel narrator, visual events, mood faces ===== */
+.drama-invite{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;border-radius:16px;border:1.5px dashed color-mix(in oklab,var(--primary) 70%,transparent);background:color-mix(in oklab,var(--primary) 14%,var(--card));color:var(--foreground);text-align:left}
+.drama-invite>svg{width:22px;height:22px;color:var(--primary);flex:none}
+.drama-invite span{flex:1;display:flex;flex-direction:column;line-height:1.25}.drama-invite b{font-size:.95rem}.drama-invite small{font-size:.78rem;color:var(--muted-foreground)}
+.drama-invite em{font-style:normal;display:inline-flex;align-items:center;gap:4px;font-weight:800;color:var(--primary)}.drama-invite em svg{width:16px;height:16px}
+.drama-invite:active{transform:scale(.98)}
+.drama-narr{align-self:center;width:min(92%,520px);flex-shrink:0;padding:14px 18px;margin:6px 0;border-left:3px solid var(--primary);background:color-mix(in oklab,var(--muted) 60%,transparent);border-radius:4px 14px 14px 4px;animation:drama-in .5s}
+.drama-narr span{display:block;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--primary);margin-bottom:4px}
+.drama-narr p{margin:0;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:1.05rem;line-height:1.55;color:var(--foreground)}
+.drama-narr b{display:block;margin-top:8px;font-size:.88rem;color:var(--muted-foreground)}
+.drama-event{display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;border-radius:999px;background:color-mix(in oklab,var(--destructive) 20%,var(--card));border:1px solid color-mix(in oklab,var(--destructive) 45%,transparent);animation:drama-stamp .4s ease-out}
+.drama-event-icon{width:44px;height:44px;display:grid;place-items:center;font-size:1.7rem;border-radius:50%;background:var(--background)}
+.drama-event div{display:flex;flex-direction:column;line-height:1.2}.drama-event b{font-size:1rem;font-weight:800}.drama-event small{font-size:.8rem;color:var(--muted-foreground)}
+.drama-mood{flex:none;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:var(--muted);font-size:.8rem;border:2px solid transparent;transition:border-color .4s}
+.drama-mood b{font-weight:700}.drama-mood span{font-size:1.1rem}
+.drama-mood[data-mood=sweaty]{border-color:oklch(.8 .15 80)}
+.drama-mood[data-mood=busted]{border-color:var(--destructive);animation:drama-throb .8s ease-in-out infinite}
+.drama-watch-page{min-height:100dvh;display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){.drama-narr,.drama-event,.drama-mood{animation:none}}

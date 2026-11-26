@@ -22,6 +22,7 @@ import { Route as AppCreditsRouteImport } from './routes/app.credits'
 import { Route as AppDramaRouteImport } from './routes/app.drama'
 import { Route as AppHistoryRouteImport } from './routes/app.history'
 import { Route as AppMeRouteImport } from './routes/app.me'
+import { Route as WatchRoomIdRouteImport } from './routes/watch.$roomId'
 import { Route as ApiPublicBankTransferRouteImport } from './routes/api/public/bank-transfer'
 import { Route as ApiPublicCompanionDailyDecayRouteImport } from './routes/api/public/companion-daily-decay'
 import { Route as ApiPublicCompanionWeeklyJournalRouteImport } from './routes/api/public/companion-weekly-journal'
@@ -104,6 +105,11 @@ const AppMeRoute = AppMeRouteImport.update({
   id: '/me',
   path: '/me',
   getParentRoute: () => AppRoute,
+} as any)
+const WatchRoomIdRoute = WatchRoomIdRouteImport.update({
+  id: '/watch/$roomId',
+  path: '/watch/$roomId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicBankTransferRoute = ApiPublicBankTransferRouteImport.update({
   id: '/api/public/bank-transfer',
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/app/drama': typeof AppDramaRoute
   '/app/history': typeof AppHistoryRoute
   '/app/me': typeof AppMeRoute
+  '/watch/$roomId': typeof WatchRoomIdRoute
   '/app/': typeof AppIndexRoute
   '/api/public/bank-transfer': typeof ApiPublicBankTransferRoute
   '/api/public/companion-daily-decay': typeof ApiPublicCompanionDailyDecayRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByTo {
   '/app/drama': typeof AppDramaRoute
   '/app/history': typeof AppHistoryRoute
   '/app/me': typeof AppMeRoute
+  '/watch/$roomId': typeof WatchRoomIdRoute
   '/app': typeof AppIndexRoute
   '/api/public/bank-transfer': typeof ApiPublicBankTransferRoute
   '/api/public/companion-daily-decay': typeof ApiPublicCompanionDailyDecayRoute
@@ -273,6 +281,7 @@ export interface FileRoutesById {
   '/app/drama': typeof AppDramaRoute
   '/app/history': typeof AppHistoryRoute
   '/app/me': typeof AppMeRoute
+  '/watch/$roomId': typeof WatchRoomIdRoute
   '/app/': typeof AppIndexRoute
   '/api/public/bank-transfer': typeof ApiPublicBankTransferRoute
   '/api/public/companion-daily-decay': typeof ApiPublicCompanionDailyDecayRoute
@@ -307,6 +316,7 @@ export interface FileRouteTypes {
     | '/app/drama'
     | '/app/history'
     | '/app/me'
+    | '/watch/$roomId'
     | '/app/'
     | '/api/public/bank-transfer'
     | '/api/public/companion-daily-decay'
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/app/drama'
     | '/app/history'
     | '/app/me'
+    | '/watch/$roomId'
     | '/app'
     | '/api/public/bank-transfer'
     | '/api/public/companion-daily-decay'
@@ -370,6 +381,7 @@ export interface FileRouteTypes {
     | '/app/drama'
     | '/app/history'
     | '/app/me'
+    | '/watch/$roomId'
     | '/app/'
     | '/api/public/bank-transfer'
     | '/api/public/companion-daily-decay'
@@ -398,6 +410,7 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
+  WatchRoomIdRoute: typeof WatchRoomIdRoute
   ApiPublicBankTransferRoute: typeof ApiPublicBankTransferRoute
   ApiPublicCompanionDailyDecayRoute: typeof ApiPublicCompanionDailyDecayRoute
   ApiPublicCompanionWeeklyJournalRoute: typeof ApiPublicCompanionWeeklyJournalRoute
@@ -500,6 +513,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/me'
       preLoaderRoute: typeof AppMeRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/watch/$roomId': {
+      id: '/watch/$roomId'
+      path: '/watch/$roomId'
+      fullPath: '/watch/$roomId'
+      preLoaderRoute: typeof WatchRoomIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/bank-transfer': {
       id: '/api/public/bank-transfer'
@@ -669,6 +689,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
+  WatchRoomIdRoute: WatchRoomIdRoute,
   ApiPublicBankTransferRoute: ApiPublicBankTransferRoute,
   ApiPublicCompanionDailyDecayRoute: ApiPublicCompanionDailyDecayRoute,
   ApiPublicCompanionWeeklyJournalRoute: ApiPublicCompanionWeeklyJournalRoute,

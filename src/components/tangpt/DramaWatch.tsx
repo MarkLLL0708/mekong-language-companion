@@ -9,7 +9,7 @@ import { CompanionAvatar } from "./CompanionAvatar";
 import { ProofCard } from "./DramaRoom";
 import type { EvidenceKind } from "@/lib/drama";
 
-type WLine = { id: number; speaker: string; text: string; me?: boolean; system?: boolean; spec?: string; evidence?: { kind: EvidenceKind; caption: string } };
+type WLine = { id: number; speaker: string; text: string; me?: boolean; system?: boolean; spec?: string; evidence?: { kind: EvidenceKind; caption: string }; narr?: { title: string; text: string; nudge: string }; event?: { icon: string; title: string; sub?: string } };
 type WState = { topic: string; heat: number; round: number; ended: boolean; busy: boolean; cast: string[]; lines: WLine[] };
 const REACTS = ["😱", "🔥", "🍿", "🤡", "💀", "🚩"];
 
@@ -48,12 +48,13 @@ export function DramaWatch({ roomId }: { roomId: string }) {
   return <div className="drama-room">
     <header className="drama-head">
       <span className="drama-badge"><Eye aria-hidden /> {t("Đang hóng", "Watching live")}</span>
-      <div className="drama-heat" data-tier={(st?.heat ?? 0) >= 75 ? "hot" : (st?.heat ?? 0) >= 45 ? "warm" : "cool"}><span style={{ width: `${st?.heat ?? 0}%` }} /><em>{st ? `${st.topic} · 🔥 ${st.heat}%` : t("Đang kết nối…", "Connecting…")}</em></div>
-      <Link to="/app/drama" className="drama-x" aria-label={t("Rời", "Leave")}>✕</Link>
+      <div className="drama-heat" data-tier={(st?.heat ?? 0) >= 75 ? "hot" : (st?.heat ?? 0) >= 45 ? "warm" : "cool"}><span style={{ width: `${st?.heat ?? 0}%` }} /><em>{st ? `${st.topic} ${"🔥".repeat(st.heat >= 75 ? 3 : st.heat >= 45 ? 2 : 1)}` : t("Đang kết nối…", "Connecting…")}</em></div>
+      <Link to="/" className="drama-x" aria-label={t("Rời", "Leave")}>✕</Link>
     </header>
     <div className="drama-feed" ref={feed}>
       {!st && <p className="drama-loading">{t("Đang chờ chủ phòng… Phòng phải đang mở để bạn hóng.", "Waiting for the host… The room has to be open for you to watch.")}</p>}
-      {st?.lines.map((l) => l.system ? <div key={l.id} className="drama-system-wrap"><div className="drama-system">{l.text}</div></div>
+      {st?.lines.map((l) => l.narr ? <aside key={l.id} className="drama-narr"><span>📖 {l.narr.title}</span><p>{l.narr.text}</p></aside>
+        : l.system ? <div key={l.id} className="drama-system-wrap">{l.event ? <div className="drama-event"><span className="drama-event-icon" aria-hidden>{l.event.icon}</span><div><b>{l.event.title}</b>{l.event.sub && <small>{l.event.sub}</small>}</div></div> : <div className="drama-system">{l.text}</div>}</div>
         : <div key={l.id} className={`drama-msg ${l.me ? "me" : ""}`}>
           {!l.me && <CompanionAvatar name={l.speaker} slug={byName.get(l.speaker)?.slug} size="small" />}
           <div className="drama-bubble"><strong>{l.speaker}</strong><p>{l.text}</p>{l.evidence && <ProofCard kind={l.evidence.kind} caption={l.evidence.caption} who={l.speaker} />}</div>
