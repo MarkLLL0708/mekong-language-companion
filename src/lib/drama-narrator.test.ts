@@ -20,4 +20,27 @@ describe("Drama narrator context", () => {
   it("invite link opens the public watch page directly", () => {
     expect(watchUrl("https://tangpt.lovable.app", "abc")).toBe("https://tangpt.lovable.app/watch/abc");
   });
+  it("treats crying emoji and hurt words as tears", () => {
+    expect(reactionFor({ speaker: "Linh", text: "I trusted you 💔" })).toBe("tears");
+  });
+  it("recognizes shock", () => {
+    expect(reactionFor({ speaker: "Mai", text: "Wait, what?! Since when?" })).toBe("shock");
+  });
+  it("tearful beat describes the character crying, not a generic footer", () => {
+    const b = beatNarration({ seat: "me", lines: [{ speaker: "Linh", text: "How could you 😭" }, { speaker: "Mai", text: "Wow." }], round: 2, heat: 50, lang: "en", seed: 0 });
+    expect(b?.text).toMatch(/Linh/);
+    expect(b?.text).toMatch(/tear|sob|choked|red/);
+    expect(b?.text).not.toContain("Neither has accepted your explanation");
+    expect(b?.nudge).not.toBe("Explain—or own it.");
+  });
+  it("uses male pronouns for male characters", () => {
+    const b = beatNarration({ seat: "me", lines: [{ speaker: "Khôi", text: "Wait, what?!" }], round: 1, heat: 30, lang: "en", seed: 0, genders: { "Khôi": "male" } });
+    expect(b?.text).not.toMatch(/\b(she|her)\b/i);
+  });
+  it("consecutive chapters do not repeat the same caption", () => {
+    const lines = [{ speaker: "Linh", text: "Where were you?" }];
+    const a = beatNarration({ seat: "me", lines, round: 5, heat: 60, lang: "en", seed: 0 });
+    const b = beatNarration({ seat: "me", lines, round: 6, heat: 60, lang: "en", seed: 0 });
+    expect(a?.text).not.toBe(b?.text);
+  });
 });

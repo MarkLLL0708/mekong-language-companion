@@ -1311,7 +1311,8 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 .drama-brief p{margin:0;font-size:1.125rem;line-height:1.6;color:var(--foreground)}
 .drama-narr p{font-size:1.15rem;line-height:1.6}.drama-narr span{font-size:.8rem}.drama-narr b{font-size:.95rem}
 .drama-tray-tabs{width:auto;align-items:center}
-.drama-invite-pill{min-height:36px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.8rem;background:var(--primary);color:var(--primary-foreground);white-space:nowrap}
+.drama-tray-tabs .drama-invite-pill{min-height:36px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.85rem;background:var(--foreground);color:var(--background);white-space:nowrap;box-shadow:0 2px 10px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.drama-tray-tabs .drama-invite-pill:disabled{opacity:.6}
 .drama-invite-pill svg{width:15px;height:15px}.drama-invite-pill em{font-style:normal;display:inline-flex;align-items:center;gap:2px}
 .drama-jump{z-index:30}
 :root{--drama-unread:oklch(0.86 0.17 88);--drama-unread-foreground:oklch(0.2 0.025 75);--drama-unread-shadow:0 6px 22px color-mix(in oklab,var(--drama-unread) 25%,transparent)}

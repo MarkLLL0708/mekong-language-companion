@@ -301,7 +301,7 @@ export function DramaRoom() {
       }
       if (!current()) return;
       if (shownLines.length && !finale && !opts.opening) {
-        const narr = beatNarration({ seat, lines: shownLines, round: baseRound, heat: newHeat, scenarioId: scenario.id, userMove: admitted ? "I admit" : move, lang, seed: seq + baseRound });
+        const narr = beatNarration({ seat, lines: shownLines, round: baseRound, heat: newHeat, scenarioId: scenario.id, userMove: admitted ? "I admit" : move, lang, seed: seq + baseRound, genders: Object.fromEntries(cast.map((c) => [c.name, c.persona_gender])) });
         if (narr) { await waitForDramaMessage(1400, signal); if (!current()) return; setLines((l) => [...l, { id: ++seq, speaker: "", text: narr.text, system: true, narr }]); }
       }
       if (newHeat >= 60) burst(newHeat >= 85 ? "🔥" : "🚩", 4);
