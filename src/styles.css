@@ -1180,3 +1180,40 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 @keyframes proof-wave{from{transform:scaleY(.4)}}
 @keyframes proof-bounce{to{transform:translate(-50%,-70%)}}
 @media (prefers-reduced-motion:reduce){.proof-wave i,.proof-pin{animation:none}}
+
+/* Evidence artifacts — tactile receipts (thermal bill, Grab, bank alert) */
+:root{--receipt-paper:oklch(.97 .012 85);--receipt-ink:oklch(.24 .01 60);--receipt-faint:oklch(.5 .01 60);--stamp:oklch(.55 .21 27);--grab:oklch(.6 .16 152);--bank:oklch(.48 .13 155)}
+.proof{position:relative;width:min(300px,100%);box-shadow:0 10px 24px -12px oklch(0 0 0/.55);transition:transform .25s}
+.proof:not(.proof-zoom):hover{transform:rotate(-.6deg) translateY(-2px)}
+.proof-zoom{width:min(360px,100%);transform:scale(1.02)}
+.proof-tag{align-self:flex-start;margin:10px 12px 0;font-size:.62rem;font-weight:900;letter-spacing:.1em;padding:3px 7px;border-radius:6px;background:var(--stamp);color:var(--receipt-paper)}
+.proof-thermal,.proof-alert,.proof-grab .proof-grab-top{margin-top:0!important}
+.proof-thermal,.proof-alert{display:flex;flex-direction:column;gap:5px;position:relative}
+.proof-thermal{margin:-12px;padding:18px 14px 20px;background:var(--receipt-paper);color:var(--receipt-ink);font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.78rem;
+  -webkit-mask:radial-gradient(circle 5px at 50% 0,transparent 98%,#000) 0 0/12px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,transparent 98%,#000) 0 100%/12px 51% repeat-x;
+  mask:radial-gradient(circle 5px at 50% 0,transparent 98%,#000) 0 0/12px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,transparent 98%,#000) 0 100%/12px 51% repeat-x}
+.proof-bill-venue{font-weight:900;font-size:.92rem;text-align:center;text-transform:uppercase;letter-spacing:.04em;}
+.proof-bill-meta{display:flex;justify-content:space-between;gap:8px;color:var(--receipt-faint);font-size:.7rem}
+.proof-bill-rule{border-top:1.5px dashed var(--receipt-faint);margin:3px 0}
+.proof-bill-line{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.proof-bill-line.strong{font-weight:900;font-size:.9rem}
+.proof-bill-note{margin-top:6px;font-family:var(--font-sans,inherit);font-style:italic;font-size:.8rem;text-align:center}
+.proof-stamp{position:relative;align-self:center;margin:8px 0 2px;display:flex;flex-direction:column;align-items:center;padding:4px 10px;border:3px double var(--stamp);border-radius:8px;color:var(--stamp);font-weight:900;font-size:.85rem;letter-spacing:.08em;transform:rotate(-14deg);opacity:.88;mix-blend-mode:multiply}
+.proof-stamp small{font-size:.68rem}
+.proof-grab-top{background:var(--grab)!important}
+.proof-grab-top b{font-size:1.25rem;letter-spacing:-.02em}
+.proof-route{display:flex;flex-direction:column;gap:8px;padding:6px 0 4px 2px;border-left:2px dotted var(--border);margin-left:4px;padding-left:8px}
+.proof-route .proof-row{align-items:flex-start}
+.proof-route .proof-row > span{display:flex;flex-direction:column;flex:1}
+.proof-route small{font-size:.68rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:.05em}
+.proof-route em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:800}
+.proof-alert{margin:-12px;padding:12px 14px;background:var(--background)}
+.proof-bank-top{display:flex;align-items:center;gap:8px;font-size:.85rem}
+.proof-bank-top small{margin-left:auto;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.proof-bank-logo{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--bank);color:var(--receipt-paper);font-size:.6rem;font-weight:900}
+.proof-bank-amt{font-size:1.5rem;font-weight:900;color:var(--stamp);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.proof-bank-line{font-size:.82rem}
+.proof-alert .proof-bill-line{font-size:.8rem;color:var(--muted-foreground)}
+.proof-alert .proof-bill-note{font-family:inherit}
+.drama-pinned{margin-top:4px}
+@media (prefers-reduced-motion:reduce){.proof,.proof:hover{transition:none;transform:none}}

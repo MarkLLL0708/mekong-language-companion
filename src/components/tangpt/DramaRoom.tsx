@@ -15,7 +15,7 @@ import { useProfile } from "@/lib/tangpt-profile";
 import {
   CHAOS_CARDS, FREE_LINE_LIMIT, REACTIONS, ROOM_UNLOCK_CREDITS, SCENARIOS, SEAT_ENDINGS, SEAT_MOVES,
   canAct, castLimits, castPool, isFinale, nextHeat, pickCrasher, pickSpeakers, redFlagScore, shouldCrash, shouldPoll,
-  type ActionId, type CastMember, type DatingPref, type HotSeat, type RichLine, type EvidenceKind, type RoomAccess,
+  SCENARIO_PROOF, type ScenarioProof, type ActionId, type CastMember, type DatingPref, type HotSeat, type RichLine, type EvidenceKind, type RoomAccess,
 } from "@/lib/drama";
 
 type Phase = "lobby" | "room" | "ended";
@@ -55,27 +55,58 @@ function VoiceBurn({ text, p }: { text: string; p?: PersonaRow | undefined }) {
   </button>;
 }
 
-export function ProofCard({ kind, caption, who, locked = false }: { kind: EvidenceKind; caption: string; who?: string; locked?: boolean }) {
-  const { t } = useLang();
-  const [open, setOpen] = useState(false);
-  const hidden = locked || !open;
-  const time = (caption.match(/\d{1,2}[:h]\d{2}(\s?(AM|PM|sáng|tối|đêm))?/i)?.[0]) ?? "02:14";
-  const body = <span className={`proof-body ${hidden ? "blurred" : ""}`}>
-    {kind === "grab" && <><span className="proof-grab-top">Grab<small>{t("Hóa đơn chuyến đi", "Trip receipt")}</small></span>
-      <span className="proof-row"><i className="dot green" />{t("Điểm đón", "Pickup")} · {time}</span>
-      <span className="proof-row strong"><i className="dot red" />{caption}</span>
-      <span className="proof-row total"><span>{t("Tổng", "Total")}</span><b>142.000đ</b></span></>}
-    {kind === "story" && <><span className="proof-ig-top"><span className="proof-ig-ring">{who?.[0] ?? "?"}</span><b>{who ?? "story"}</b><em>{t("Bạn thân", "Close Friends")}</em><small>2h</small></span>
-      <span className="proof-ig-photo">📸<span>{caption}</span></span></>}
-    {kind === "voice" && <><span className="proof-call-top">📞 {t("Cuộc gọi nhỡ trong túi", "Pocket call")} <small>00:38</small></span>
+const vnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
+const fakeCode = (seed: string, prefix: string) => `${prefix}-${String(Math.abs([...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 90000 + 10000)}`;
+
+export function ProofCard({ kind, caption, who, locked = false, detail }: { kind: EvidenceKind; caption: string; who?: string | undefined; locked?: boolean; detail?: ScenarioProof }) {
+  const { lang, t } = useLang();
+  const li = lang === "en" ? 1 : 0;
+  const [zoom, setZoom] = useState(false);
+  const time = detail?.time ?? (caption.match(/\d{1,2}[:h]\d{2}/i)?.[0]?.replace("h", ":")) ?? "02:14";
+  const venue = detail?.venue ?? caption.split(/[,·—-]/)[0]!.trim().slice(0, 40);
+  const items = detail?.items ?? [];
+  const total = items.length ? Math.round(items.reduce((n, i) => n + i.price, 0) * (kind === "bill" ? 1.08 : 1)) : kind === "bill" ? 1015000 : kind === "bank" ? 2480000 : 86000;
+  const code = fakeCode(caption, kind === "grab" ? "GRB" : kind === "bill" ? "HD" : "FT");
+  const body = <span className={`proof-body ${locked ? "blurred" : ""}`}>
+    {kind === "grab" && <>
+      <span className="proof-grab-top"><b>Grab</b><small>{t("Hóa đơn điện tử", "E-receipt")} · {code}</small></span>
+      <span className="proof-route">
+        <span className="proof-row"><i className="dot green" /><span><small>{t("Điểm đón", "Pickup")}</small>{t("Vị trí hiện tại", "Current location")}</span><em>{time}</em></span>
+        <span className="proof-row strong"><i className="dot red" /><span><small>{t("Điểm đến", "Drop-off")}</small>{detail?.venue ?? caption}</span></span>
+      </span>
+      {items.map((i, k) => <span key={k} className="proof-row"><span>{i.name[li]}</span></span>)}
+      <span className="proof-row total"><span>{t("Tổng · MoMo", "Total · MoMo")}</span><b>{vnd(total)}</b></span></>}
+    {kind === "bill" && <span className="proof-thermal">
+      <span className="proof-bill-venue">{venue}</span>
+      <span className="proof-bill-meta"><span>{t("Số HĐ", "Bill")}: #{code}</span><span>{t("Bàn 02 · 2 khách", "Table 02 · 2 guests")}</span></span>
+      <span className="proof-bill-meta"><span>{t("Giờ in", "Printed")}: {time}</span><span>{t("Thu ngân: Thảo", "Cashier: Thao")}</span></span>
+      <span className="proof-bill-rule" />
+      {(items.length ? items : [{ name: [caption, caption] as [string, string], price: total }]).map((i, k) => <span key={k} className="proof-bill-line"><span>{i.name[li]}</span><span>{vnd(i.price)}</span></span>)}
+      <span className="proof-bill-rule" />
+      <span className="proof-bill-line strong"><span>{t("TỔNG (gồm VAT 8%)", "TOTAL (incl. 8% VAT)")}</span><span>{vnd(total)}</span></span>
+      <span className="proof-bill-line"><span>{t("Thẻ Visa", "Visa card")}</span><span>**** 4821</span></span>
+      <span className="proof-stamp">{t("ĐÃ THANH TOÁN", "PAID")}<small>{time}</small></span>
+      <span className="proof-bill-note">{detail ? detail.caption[li] : caption}</span>
+    </span>}
+    {kind === "bank" && <span className="proof-alert">
+      <span className="proof-bank-top"><span className="proof-bank-logo" aria-hidden>VCB</span><b>Vietcombank</b><small>{time}</small></span>
+      <span className="proof-bank-amt">-{vnd(total)}</span>
+      <span className="proof-bank-line">{t("Thanh toán thẻ **** 4821 tại", "Card **** 4821 payment at")} <b>{detail?.venue ?? venue}</b></span>
+      {items.map((i, k) => <span key={k} className="proof-bill-line"><span>{i.name[li]}</span><span>{vnd(i.price)}</span></span>)}
+      <span className="proof-bill-note">{detail ? detail.caption[li] : caption}</span>
+    </span>}
+    {kind === "story" && <><span className="proof-ig-top"><span className="proof-ig-ring">{who?.[0] ?? "?"}</span><b>{who ?? "story"}</b><em>{t("Bạn thân", "Close Friends")}</em><small>{time}</small></span>
+      <span className="proof-ig-photo">📸<span>{detail ? detail.caption[li] : caption}</span></span></>}
+    {kind === "voice" && <><span className="proof-call-top">🎙️ {t("Ghi âm bị lộ", "Leaked voice note")} <small>{time} · 00:38</small></span>
       <span className="proof-wave" aria-hidden>{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ height: `${20 + ((i * 37) % 70)}%` }} />)}</span>
-      <span className="proof-quote">“{caption}”</span></>}
+      <span className="proof-quote">“{detail ? detail.caption[li] : caption}”</span></>}
     {kind === "location" && <><span className="proof-map" aria-hidden><span className="proof-pin">📍</span></span>
-      <span className="proof-row strong">{t("Vị trí trực tiếp", "Live location")} · {caption}</span></>}
+      <span className="proof-row strong">{t("Vị trí trực tiếp", "Live location")} · {time}</span><span className="proof-row">{detail ? detail.caption[li] : caption}</span></>}
   </span>;
-  return <button type="button" className={`proof proof-${kind}`} onClick={() => setOpen((o) => !o)} aria-expanded={!hidden}>
+  return <button type="button" className={`proof proof-${kind} ${zoom ? "proof-zoom" : ""}`} onClick={() => !locked && setZoom((z) => !z)} aria-expanded={zoom} aria-label={t("Bằng chứng", "Evidence")}>
+    <span className="proof-tag">🧾 {t("BẰNG CHỨNG", "EVIDENCE")}</span>
     {body}
-    <small className="proof-hint">{locked ? <><Lock className="inline size-3" aria-hidden /> {t("Chỉ Nhân vật chính xem được", "Main Star only")}</> : hidden ? t("👆 Chạm để xem bằng chứng", "👆 Tap to see the proof") : t("Chạm để ẩn", "Tap to hide")}</small>
+    <small className="proof-hint">{locked ? <><Lock className="inline size-3" aria-hidden /> {t("Chỉ Nhân vật chính xem được", "Main Star only")}</> : zoom ? t("Chạm để thu nhỏ", "Tap to shrink") : t("🔍 Chạm để phóng to", "🔍 Tap to zoom in")}</small>
   </button>;
 }
 
@@ -176,7 +207,7 @@ export function DramaRoom() {
     const history = [...lines, ...(move ? [{ id: 0, speaker: "Người dùng", text: move, me: true } as Line] : [])].filter((l) => !l.system).map((l) => ({ speaker: l.me ? "Người dùng" : l.speaker, text: l.text.slice(0, 400) }));
     try {
       const res = await turn({ data: {
-        room_id: rid, cast: cast.map(toMember).concat(crashed && crasher ? [crasher] : []), speakers, topic, rumor, role, lang, heat: newHeat,
+        room_id: rid, cast: cast.map(toMember).concat(crashed && crasher ? [crasher] : []), speakers, topic, rumor: SCENARIO_PROOF[scenario.id] ? `${rumor} ${t("Bằng chứng đã ghim trong nhóm", "Proof pinned in the chat")}: ${SCENARIO_PROOF[scenario.id]!.venue ?? ""} ${SCENARIO_PROOF[scenario.id]!.time} — ${SCENARIO_PROOF[scenario.id]!.caption[li]}`.slice(0, 500) : rumor, role, lang, heat: newHeat,
         history: history.slice(-20), userMove: move, chaos, crasher, crashNow, crasherSecret: secret, finale,
         userGender: profile?.gender ?? "unspecified", accused, opening: !!opts.opening,
       } });
@@ -337,6 +368,7 @@ export function DramaRoom() {
     <div className="drama-floaters" aria-hidden>{floaters.map((f) => <span key={f.id} style={{ left: `${f.x}%` }}>{f.e}</span>)}</div>
     <div className={`drama-feed ${paywall && !star ? "drama-feed-locked" : ""}`} ref={feed} aria-live="polite">
       <div className="drama-topic">☕ {topic}<br /><small>{rumor}</small></div>
+      {SCENARIO_PROOF[scenario.id] && <div className="drama-system-wrap drama-pinned"><div className="drama-system">📌 {t("Bằng chứng khiến mọi chuyện bắt đầu", "The proof that started it all")}</div><ProofCard kind={SCENARIO_PROOF[scenario.id]!.kind} caption={SCENARIO_PROOF[scenario.id]!.caption[li]} detail={SCENARIO_PROOF[scenario.id]!} who={cast[0]?.name} /></div>}
       {lines.map((l) => l.system ? <div key={l.id} className="drama-system-wrap"><div className="drama-system">{l.text}</div>{l.wild && <ProofCard kind={l.wild.kind} caption={l.wild.caption} />}</div>
         : <div key={l.id} className={`drama-msg ${l.me ? "me" : ""}`}>
           {!l.me && <Face p={byName.get(l.speaker)} size={32} />}
