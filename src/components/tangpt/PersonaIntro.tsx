@@ -8,7 +8,7 @@ import { personaBlurb, useMediaUrl, useMediaUrls, type PersonaRow } from "@/lib/
 import { useProfile } from "@/lib/tangpt-profile";
 import { startCompanion } from "@/lib/tangpt-personas";
 import { defaultAddress } from "@/lib/tangpt-gender";
-import { EXTRA_PERSONA_CLIPS } from "@/lib/featured-personas";
+import { EXTRA_PERSONA_CLIPS, personaIntroVideo } from "@/lib/featured-personas";
 
 
 export function PersonaIntro({ persona, preview }: { persona: PersonaRow; preview?: boolean }) {
@@ -17,7 +17,7 @@ export function PersonaIntro({ persona, preview }: { persona: PersonaRow; previe
   const profile = useProfile();
   const [customize, setCustomize] = useState(false);
   const [busy, setBusy] = useState(false);
-  const videoUrl = useMediaUrl(persona.intro_video_url);
+  const videoUrl = useMediaUrl(personaIntroVideo(persona.slug, persona.intro_video_url));
   const gallery = useMediaUrls(persona.gallery_urls);
   const blurb = personaBlurb(persona);
   const tags = persona.tags.slice(0, 3);

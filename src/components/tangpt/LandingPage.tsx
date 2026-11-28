@@ -19,7 +19,7 @@ import teaser1 from "@/assets/intimate-teaser-1.jpg.asset.json";
 import teaser2 from "@/assets/intimate-teaser-2.jpg.asset.json";
 import { Flame, Lock } from "lucide-react";
 import { INTRO_QUOTES } from "@/lib/persona-intros";
-import { ADDED_FEATURED_PERSONAS } from "@/lib/featured-personas";
+import { ADDED_FEATURED_PERSONAS, personaIntroVideo } from "@/lib/featured-personas";
 import khoiAsset from "@/assets/personas/khoi-khoi-main.jpg.asset.json";
 const khoiPhoto = khoiAsset.url;
 
@@ -30,7 +30,7 @@ const lineup: { slug: string; name: string; age: number; city: [string, string];
   { slug: "vy", name: "Vy", age: 23, city: ["Sài Gòn", "Sài Gòn"], photo: vyDiary.url, gender: "her", quote: INTRO_QUOTES["vy"] ?? ["", ""] },
   { slug: "hoang", name: "Hoàng", age: 25, city: ["Sài Gòn", "Sài Gòn"], photo: hoangPhoto.url, gender: "him", quote: INTRO_QUOTES["hoang"] ?? ["", ""] },
   { slug: "khoi", name: "Khôi", age: 22, city: ["Đà Nẵng", "Đà Nẵng"], photo: khoiPhoto, gender: "him", quote: INTRO_QUOTES["khoi"] ?? ["", ""] },
-  { slug: "minh-da-nang", name: "Minh", age: 26, city: ["Đà Nẵng", "Đà Nẵng"], photo: minhDiary.url, gender: "him", quote: INTRO_QUOTES["minh-da-nang"] ?? ["", ""] },
+  { slug: "minh-da-nang", name: "Minh", age: 26, city: ["Đà Nẵng", "Đà Nẵng"], photo: minhDiary.url, video: personaIntroVideo("minh-da-nang"), gender: "him", quote: INTRO_QUOTES["minh-da-nang"] ?? ["", ""] },
   { slug: "quan-can-tho", name: "Quân", age: 27, city: ["Cần Thơ", "Cần Thơ"], photo: quanDiary.url, gender: "him", quote: INTRO_QUOTES["quan-can-tho"] ?? ["", ""] },
   ...ADDED_FEATURED_PERSONAS.map((p) => ({ ...p, city: [p.city[0], p.city[1]] as [string, string], quote: [p.quote[0], p.quote[1]] as [string, string] })),
 ];

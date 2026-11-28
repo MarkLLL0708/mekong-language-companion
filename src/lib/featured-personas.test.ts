@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { ADDED_FEATURED_PERSONAS, EXTRA_PERSONA_CLIPS } from "./featured-personas";
+import { ADDED_FEATURED_PERSONAS, EXTRA_PERSONA_CLIPS, personaIntroVideo } from "./featured-personas";
+import minhVideo from "@/assets/personas/uploads/201_1795861692.mp4.asset.json";
 
 describe("new featured character locations and media", () => {
+  it("assigns the confirmed 201 clip to Minh without assigning it to another persona", () => {
+    expect(personaIntroVideo("minh-da-nang")).toBe(minhVideo.url);
+    expect(personaIntroVideo("hai-my")).toBe("");
+  });
+  it("preserves a subsequently saved admin introduction", () => {
+    expect(personaIntroVideo("minh-da-nang", "/updated-intro.mp4")).toBe("/updated-intro.mp4");
+  });
   it("retains Mai in Can Tho with her riverboat introduction", () => {
     const mai = ADDED_FEATURED_PERSONAS.find((p) => p.slug === "mai");
     expect(mai?.region).toBe("tay");

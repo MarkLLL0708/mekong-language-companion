@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { signPersonaMedia } from "./media.functions";
 import type { RegionKey } from "./tangpt-data";
+import { personaIntroVideo } from "./featured-personas";
 
 export const PERSONA_BUCKET = "persona-media";
 
@@ -218,7 +219,7 @@ export async function startCompanion(userId: string, persona: PersonaRow, option
     user_gender: options.userGender || "",
     target_gender: options.targetGender || "",
     persona_slug: persona.slug,
-    intro_video_url: persona.intro_video_url,
+    intro_video_url: personaIntroVideo(persona.slug, persona.intro_video_url),
     gallery_urls: persona.gallery_urls,
     vidu_avatar_image_url: persona.vidu_avatar_image_url ?? "",
   }).select("id").single();

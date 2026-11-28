@@ -5,6 +5,16 @@ import myVideo from "@/assets/personas/hai-my-intro.mp4.asset.json";
 import hanPhoto from "@/assets/personas/gia-han-river-portrait.jpg.asset.json";
 import hanVideo from "@/assets/personas/gia-han-intro.mp4.asset.json";
 import hanNight from "@/assets/personas/gia-han-city-night.mp4.asset.json";
+import minhVideo from "@/assets/personas/uploads/201_1795861692.mp4.asset.json";
+
+/** User-confirmed uploads supplement missing database intros; admin media takes precedence. */
+export const CONFIRMED_PERSONA_VIDEOS: Record<string, string> = {
+  "minh-da-nang": minhVideo.url,
+};
+
+export function personaIntroVideo(slug: string, storedVideo = "") {
+  return storedVideo || CONFIRMED_PERSONA_VIDEOS[slug] || "";
+}
 
 export const ADDED_FEATURED_PERSONAS = [
   { slug: "mai", name: "Mai", age: 22, city: ["Cần Thơ", "Can Tho"], region: "tay", photo: maiPhoto.url, video: maiVideo.url, gender: "her", quote: ["Gió sông mát rượi, em chừa một chỗ trên xuồng cho anh nè.", "The river breeze is lovely. I saved you a seat on the boat."], vibe: ["Duyên miền sông nước", "Riverside sweetheart"], dialect: ["Giọng Miền Tây", "Mekong accent"] },
