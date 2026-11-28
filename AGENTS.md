@@ -37,3 +37,4 @@ use the editor.
 
 - Drama scene facts live in a browser-safe helper shared by the setup, narrator and AI prompt; named roles must stay consistent across all three surfaces.
 - Drama evidence requests reshow the resolved scenario proof on host and spectator feeds; model-generated tags cannot invent evidence, so chaos cards and endings preserve the same incident.
+- Featured additions and bonus intro clips live in a browser-safe catalog; keep bonus videos separate from photo galleries so photo-derived Stories remain valid.

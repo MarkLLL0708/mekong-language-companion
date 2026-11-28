@@ -8,6 +8,7 @@ import { personaBlurb, useMediaUrl, useMediaUrls, type PersonaRow } from "@/lib/
 import { useProfile } from "@/lib/tangpt-profile";
 import { startCompanion } from "@/lib/tangpt-personas";
 import { defaultAddress } from "@/lib/tangpt-gender";
+import { EXTRA_PERSONA_CLIPS } from "@/lib/featured-personas";
 
 
 export function PersonaIntro({ persona, preview }: { persona: PersonaRow; preview?: boolean }) {
@@ -52,6 +53,12 @@ export function PersonaIntro({ persona, preview }: { persona: PersonaRow; previe
 
       {gallery.length > 0 && <div className="persona-gallery-strip">
         {gallery.map((url, index) => <img key={url} src={url} alt={`${persona.name} ${index + 1}`} />)}
+      </div>}
+      {(EXTRA_PERSONA_CLIPS[persona.slug]?.length ?? 0) > 0 && <div className="persona-bonus-clips">
+        {EXTRA_PERSONA_CLIPS[persona.slug]?.map((clip) => <figure key={clip.url}>
+          <video src={clip.url} poster={clip.poster} controls playsInline preload="metadata" aria-label={t(clip.title[0], clip.title[1])} />
+          <figcaption>{t(clip.title[0], clip.title[1])}</figcaption>
+        </figure>)}
       </div>}
 
       <button type="button" className="persona-customize-link" onClick={() => setCustomize(true)}>
