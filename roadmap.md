@@ -1,4 +1,6 @@
 # TánGPT
+- [x] Upload the six new video clips and three photos as CDN assets without replacing existing persona media.
+- [ ] Assign uploaded clips 199, 201, 204, 205, 206 and 207 to personas and include all confirmed video personas in the approved homepage grid — waiting for the user's clip-to-persona mapping.
 - [x] Add Hải My (Nha Trang) and Gia Hân (Sài Gòn), attach all uploaded media, and show both plus Mai on the homepage and video showcase; all four clips played, portraits loaded, three signed-in profiles opened chats; mobile/desktop overflow checks and three catalog tests passed.
 - [x] Align every Drama evidence/chaos path with named scenario facts; all 16 scenarios, both languages and every ending covered by tests; signed-in live generation and friend view checked.
 - [x] Drama reading update: host/friend scroll positions preserved with a jump-to-latest action; automatic crashers and related endings removed; narration follows current replies and scenario stakes. Full birthday room ending and poster download verified as a temporary test user, mobile/desktop checked, 34 tests passed.
