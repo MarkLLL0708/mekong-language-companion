@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Bot, MapPin, MessageCircle, Mic, PhoneOff, ShieldCheck, Video } from "lucide-react";
+import { ArrowRight, Bot, MapPin, MessageCircle, ShieldCheck, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type RegionKey } from "@/lib/tangpt-data";
 import { useRegionTheme } from "./RegionTheme";
@@ -21,6 +21,9 @@ import { Flame, Lock } from "lucide-react";
 import { INTRO_QUOTES } from "@/lib/persona-intros";
 import { ADDED_FEATURED_PERSONAS, personaIntroVideo } from "@/lib/featured-personas";
 import khoiAsset from "@/assets/personas/khoi-khoi-main.jpg.asset.json";
+import khoiVideo from "@/assets/personas/khoi-khoi-intro.mp4.asset.json";
+import hoangVideo from "@/assets/hoang/intro-compatible.mp4.asset.json";
+import { VideoPersonaGallery } from "./VideoPersonaGallery";
 const khoiPhoto = khoiAsset.url;
 
 type Gender = "all" | "her" | "him";
@@ -28,8 +31,8 @@ const lineup: { slug: string; name: string; age: number; city: [string, string];
   { slug: "linh-ha-noi", name: "Linh", age: 24, city: ["Hà Nội", "Hà Nội"], photo: linhPhoto.url, gender: "her", quote: INTRO_QUOTES["linh-ha-noi"] ?? ["", ""] },
   { slug: "ngoc", name: "Ngọc", age: 23, city: ["Huế", "Hue"], photo: ngocPhoto.url, gender: "her", quote: INTRO_QUOTES["ngoc"] ?? ["", ""] },
   { slug: "vy", name: "Vy", age: 23, city: ["Sài Gòn", "Sài Gòn"], photo: vyDiary.url, gender: "her", quote: INTRO_QUOTES["vy"] ?? ["", ""] },
-  { slug: "hoang", name: "Hoàng", age: 25, city: ["Sài Gòn", "Sài Gòn"], photo: hoangPhoto.url, gender: "him", quote: INTRO_QUOTES["hoang"] ?? ["", ""] },
-  { slug: "khoi", name: "Khôi", age: 22, city: ["Đà Nẵng", "Đà Nẵng"], photo: khoiPhoto, gender: "him", quote: INTRO_QUOTES["khoi"] ?? ["", ""] },
+  { slug: "hoang", name: "Hoàng", age: 25, city: ["Sài Gòn", "Sài Gòn"], photo: hoangPhoto.url, video: hoangVideo.url, gender: "him", quote: INTRO_QUOTES["hoang"] ?? ["", ""] },
+  { slug: "khoi", name: "Khôi", age: 22, city: ["Đà Nẵng", "Đà Nẵng"], photo: khoiPhoto, video: khoiVideo.url, gender: "him", quote: INTRO_QUOTES["khoi"] ?? ["", ""] },
   { slug: "minh-da-nang", name: "Minh", age: 26, city: ["Đà Nẵng", "Đà Nẵng"], photo: minhDiary.url, video: personaIntroVideo("minh-da-nang"), gender: "him", quote: INTRO_QUOTES["minh-da-nang"] ?? ["", ""] },
   { slug: "quan-can-tho", name: "Quân", age: 27, city: ["Cần Thơ", "Cần Thơ"], photo: quanDiary.url, gender: "him", quote: INTRO_QUOTES["quan-can-tho"] ?? ["", ""] },
   ...ADDED_FEATURED_PERSONAS.map((p) => ({ ...p, city: [p.city[0], p.city[1]] as [string, string], quote: [p.quote[0], p.quote[1]] as [string, string] })),
@@ -91,7 +94,6 @@ export function LandingPage() {
   const [onboarded, setOnboarded] = useState(false);
   const [paywall, setPaywall] = useState(false);
   const [gender, setGender] = useState<Gender>("all");
-  const [caller, setCaller] = useState(7);
   const [dock, setDock] = useState(false);
   const [dramaStep, setDramaStep] = useState(1);
   const dramaFeed = useRef<HTMLDivElement>(null);
@@ -99,7 +101,7 @@ export function LandingPage() {
   const [pops, setPops] = useState<number[]>([]);
   const poke = (o: (typeof pokeOptions)[number]) => { setPokes((p) => [...p.slice(-3), ...o.lines]); const id = Date.now(); setPops((p) => [...p, id]); window.setTimeout(() => setPops((p) => p.filter((x) => x !== id)), 1600); };
   useEffect(() => { const onScroll = () => { const nearEnd = window.innerHeight + window.scrollY > document.body.scrollHeight - 500; setDock(window.scrollY > 700 && !nearEnd); }; onScroll(); window.addEventListener("scroll", onScroll, { passive: true }); return () => window.removeEventListener("scroll", onScroll); }, []);
-  const callee = lineup[caller] ?? ADDED_FEATURED_PERSONAS[0];
+  const videoPersonas = lineup.flatMap((persona) => persona.video ? [{ ...persona, video: persona.video }] : []);
   const shown = lineup.filter((p) => gender === "all" || p.gender === gender);
   useEffect(() => { const id = window.setInterval(() => setDemo((value) => (value + 1) % demos.length), 3000); return () => window.clearInterval(id); }, []);
   useEffect(() => { const id = window.setInterval(() => setDramaStep((s) => { if (s >= dramaScript.length + 2) { setPokes([]); return 1; } return s + 1; }), 1700); return () => window.clearInterval(id); }, []);
@@ -170,23 +172,8 @@ export function LandingPage() {
       </div>
     </section>
     <section className="journal-band"><div className="section-heading"><span>{t("NHẬT KÝ RIÊNG", "HER JOURNAL")}</span><h2>{t("Cô ấy nhớ cả những điều nhỏ nhặt.", "She remembers the little things.")}</h2></div><div><JournalPreview /><p className="ai-disclosure"><Bot /> {t("Nhật ký được tạo bởi AI, dựa trên những cuộc trò chuyện của bạn.", "AI-generated journal entries based on your conversations.")}</p></div></section>
-    <section className="videocall-band">
-      <div className="vc-copy">
-        <div className="section-heading"><span>{t("GỌI VIDEO", "VIDEO CALL")}</span><h2>{t("Nhìn thấy họ. Nghe giọng họ. Như một cuộc gọi thật.", "See them. Hear them. Like a real call.")}</h2></div>
-        <p className="lead">{t("Gọi video bất cứ ai, bất cứ lúc nào — họ phản hồi bằng giọng nói và biểu cảm thật, đúng chất vùng miền bạn chọn.", "Call anyone, anytime — they respond with real voice and expression, in the regional voice you chose.")}</p>
-        <div className="vc-picker" role="tablist">{lineup.map((p, i) => <Button variant="ghost" type="button" role="tab" aria-selected={caller === i} key={p.name} className={caller === i ? "active" : ""} onClick={() => setCaller(i)}><img src={p.photo} alt="" /><span>{p.name}</span></Button>)}</div>
-        <Button asChild variant="gradient" size="lg" className="w-fit"><Link to="/app/start/$slug" params={{ slug: callee.slug }} search={{ call: true }}><Video /> {t(`Gọi ${callee.name}`, `Call ${callee.name}`)}</Link></Button>
-        <p className="ai-disclosure"><Bot /> {t("Cuộc gọi là với nhân vật AI — khuôn mặt, biểu cảm và giọng nói đều do AI tạo ra, không phải người thật.", "The call is with an AI character — the face, expressions and voice are all AI-generated, never a real person.")}</p>
-      </div>
-      <div className="vc-stage" aria-hidden="true">
-        <div className="vc-mock">
-          {callee.video ? <video key={callee.slug} src={callee.video} poster={callee.photo} autoPlay loop muted playsInline aria-label={t(`Video giới thiệu ${callee.name}`, `${callee.name} introduction video`)} /> : <img key={callee.name} src={callee.photo} alt="" />}
-          <b className="ai-badge vc-badge">AI</b>
-          <span className="vc-status"><i />{t(`${callee.name} · AI · Đang gọi`, `${callee.name} · AI · On the call`)}<span className="voice-wave" aria-hidden><i /><i /><i /><i /></span></span><p key={`sub-${callee.slug}`} className="vc-subtitle">{t(callLines[callee.slug]?.[0] ?? "", callLines[callee.slug]?.[1] ?? "")}</p>
-          <div className="vc-you"><Video /><small>{t("Bạn", "You")}</small></div>
-          <div className="vc-buttons"><span><Mic /></span><Link to="/app/start/$slug" params={{ slug: callee.slug }} search={{ call: true }} className="vc-call" aria-label={t(`Gọi ${callee.name}`, `Call ${callee.name}`)}><Video /></Link><span className="vc-end"><PhoneOff /></span></div>
-        </div>
-      </div>
+    <section className="videocall-band video-gallery-band" aria-labelledby="video-gallery-title">
+      <VideoPersonaGallery personas={videoPersonas} />
     </section>
     <section className="perks-band"><div className="section-heading"><span>{t("KHÔNG CHỈ NHẮN TIN", "MORE THAN TEXTING")}</span><h2>{t("Người ấy còn biết quan tâm bạn.", "They actually look after you.")}</h2></div><div className="perks-grid">
             <Link to={aiTarget} className="perk-card perk-main"><span className="perk-glow" aria-hidden /><b className="perk-icon" aria-hidden>📅</b><span className="perk-tag"><i />{t("Đang nhắc · 23:00", "Reminder set · 11 PM")}</span><h3>{t("Lời nhắc từ người ấy", "Caring reminders")}</h3><p>{t("Nhắn “nhắc anh uống nước sau 30 phút” — người ấy ghi vào lịch và chủ động hỏi han khi đến giờ.", "Text “remind me to drink water in 30 minutes” — they save it and check in when it's time.")}</p><div className="push-mock" aria-hidden><img src={linhPhoto.url} alt="" /><div><b>Linh <small>{t("bây giờ", "now")}</small></b><span>{t("Dậy chưa đó anh? Em mua cà phê rồi nè ☕", "You up yet? I already got us coffee ☕")}</span></div></div><span className="perk-cta">{t("Thử đặt lời nhắc", "Try a reminder")} <ArrowRight /></span></Link>

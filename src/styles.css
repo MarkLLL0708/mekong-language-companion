@@ -1331,3 +1331,30 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
 .persona-bonus-clips video{display:block;width:min(100%,320px);aspect-ratio:9/16;object-fit:cover;border-radius:8px;background:var(--surface);border:1px solid var(--border)}
 .persona-bonus-clips figcaption{font-size:1rem;color:var(--foreground)}
 .vc-picker button{min-height:44px}
+
+/* Multi-feed introductions: unobscured faces, readable controls, no pretend live status. */
+.marketing-shell .video-gallery-band{display:block}
+.marketing-shell .video-gallery-band::before{display:none}
+.video-gallery-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:28px}
+.video-gallery-heading .section-heading{margin:0;min-width:0}
+.video-gallery-heading h2{font-size:2.5rem;line-height:1.2;max-width:720px;letter-spacing:0}
+.video-gallery-motion{flex:none;min-width:44px;min-height:44px;border-radius:50%}
+.video-persona-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.video-persona-card{min-width:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.video-persona-frame{position:relative;aspect-ratio:9/16;background:var(--surface-raised);overflow:hidden}
+.video-persona-frame video{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.video-persona-label{position:absolute;left:10px;top:10px;padding:5px 8px;border-radius:4px;background:var(--background);color:var(--foreground);font-size:.7rem;font-weight:700;pointer-events:none}
+.video-persona-details{padding:14px;display:grid;gap:8px}
+.video-persona-details h3{margin:0;font-size:1.15rem;font-weight:800;line-height:1.3}
+.video-persona-details p{margin:0;display:flex;align-items:center;gap:5px;font-size:.85rem;color:var(--muted-foreground);min-height:24px}
+.video-persona-details p svg{width:14px;height:14px;flex:none}
+.video-persona-call{width:100%;min-height:44px;border-radius:6px;font-weight:700}
+.video-persona-call:hover{background:var(--primary);color:var(--primary-foreground)}
+.video-gallery-band .ai-disclosure{max-width:none;margin:20px 0 0}
+@media(min-width:1100px){.video-persona-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.video-persona-details{padding:12px}}
+@media(max-width:760px){
+  .video-gallery-heading{gap:16px;margin-bottom:22px;align-items:flex-start}
+  .video-gallery-heading h2{font-size:1.8rem}
+  .video-persona-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:64%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;gap:14px;padding-bottom:16px;scrollbar-width:thin;scrollbar-color:var(--border) var(--background)}
+  .video-persona-card{scroll-snap-align:start}
+}
