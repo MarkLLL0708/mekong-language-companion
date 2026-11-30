@@ -1358,3 +1358,13 @@ body.drama-focus .drama-room{position:fixed;inset:0;z-index:60;height:100dvh;max
   .video-persona-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:64%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;gap:14px;padding-bottom:16px;scrollbar-width:thin;scrollbar-color:var(--border) var(--background)}
   .video-persona-card{scroll-snap-align:start}
 }
+
+/* UI/UX Pro Max audit: 44px touch targets, readable micro-text, 16px inputs, safe areas */
+.demo-tabs button,.lineup-filter button{min-height:44px;touch-action:manipulation}
+.diary-chat{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.marketing-nav .brand,.app-top .brand{min-height:44px}
+.lang-toggle,.lang-toggle button{font-size:.8rem}
+.lang-toggle button{min-height:44px;min-width:36px;touch-action:manipulation}
+.lineup-actions a,.lineup-actions button{min-height:44px;touch-action:manipulation}
+@media(max-width:760px){input,textarea,select{font-size:16px}.bottom-nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
+.marketing-shell footer a{display:inline-flex;align-items:center;min-height:44px}
